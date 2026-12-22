@@ -1,8 +1,8 @@
-import {FOUNDING,NEXT,nextQuery} from '../lib/cohorts.js';
+import {FOUNDING,COHORTS,JANUARY,cohortQuery} from '../lib/cohorts.js';
 import {waitUntil} from '@vercel/functions';
 import {deliverEmail} from '../lib/reminders.js';
 import {passwordResetEmail} from '../lib/password-reset-email.js';
-import {joinNext,nextStatus,personInCohort,rolloverQuote} from '../lib/next-cohort.js';
+import {joinNext,nextStatus,personInCohort} from '../lib/next-cohort.js';
 import {adminCheckins,editCheckin} from '../lib/admin-checkins.js';
 import {community,savePreferences,adminFinances,recordPayout,editWriting} from '../lib/community-store.js';
 import {authenticated,sameOrigin,json,body} from '../lib/admin-auth.js';
@@ -15,7 +15,7 @@ async function sendPasswordReset(email,cohort){
   try{
     const reset=await makePasswordReset(email,cohort);
     if(!reset)return;
-    const url='https://write.rayeschiller.com/challenge'+(cohort===NEXT?nextQuery:'')+'#reset='+reset.id+'&token='+reset.token;
+    const url='https://write.rayeschiller.com/challenge'+cohortQuery(cohort)+'#reset='+reset.id+'&token='+reset.token;
     await deliverEmail({
       from:process.env.REMINDER_FROM,to:[reset.email],reply_to:process.env.REMINDER_REPLY_TO||undefined,
       ...passwordResetEmail(url),
@@ -28,7 +28,7 @@ export default async function handler(req,res){
   try{
     const query=new URL(req.url||'/api/participant','https://'+req.headers.host).searchParams;
     const cohort=query.get('cohort')??FOUNDING;
-    if(cohort!==FOUNDING&&cohort!==NEXT)return json(res,400,{error:'Invalid cohort.'});
+    if(!COHORTS.includes(cohort))return json(res,400,{error:'Invalid cohort.'});
     if(req.method==='GET'){
       if(query.get('action')==='admin-checkins'){if(!authenticated(req))return json(res,401,{error:'Admin sign-in required.'});const id=query.get('id');if(!/^[a-f0-9]{64}$/.test(id||''))return json(res,400,{error:'Invalid participant.'});return json(res,200,await adminCheckins(id,cohort));}
       if(query.get('action')==='admin-finances'){if(!authenticated(req))return json(res,401,{error:'Admin sign-in required.'});return json(res,200,await adminFinances(cohort));}
@@ -39,13 +39,8 @@ export default async function handler(req,res){
       const person=await validateIdentity(participantIdentity(req));
       if(!person)return json(res,401,{error:'Please log in to your challenge.'});
       if(query.get('action')==='next-status')return json(res,200,await nextStatus(person));
-      if(query.get('action')==='renewal-status'){
-        const next=await nextStatus(person);
-        const quote=next.foundingEnrolled&&(next.canJoin||next.requested)?await rolloverQuote(person):null;
-        return json(res,200,{next,quote});
-      }
       if(query.get('action')==='community')return json(res,200,await community(await personInCohort(person,cohort),cohort));
-      if(cohort===NEXT || person.accountCohort===NEXT){
+      if(cohort!==FOUNDING || person.accountCohort!==FOUNDING){
         const next=await nextStatus(person);
         return json(res,200,{person:{name:person.name},next});
       }
@@ -59,12 +54,12 @@ export default async function handler(req,res){
       if(data.action==='admin-checkin'){if(!/^[a-f0-9]{64}$/.test(data.id||''))return json(res,400,{error:'Invalid participant.'});return json(res,200,await editCheckin(data.id,data,cohort));}
       if(data.action==='admin-payout'){if(!/^[a-f0-9]{64}$/.test(data.id||''))return json(res,400,{error:'Invalid participant.'});return json(res,200,{payout:await recordPayout(data.id,data,cohort)});}
       if(data.action==='admin-settings'){
-        if(cohort===NEXT)return json(res,409,{error:'The November cohort schedule is fixed.'});
+        if(cohort!==FOUNDING)return json(res,409,{error:'This cohort schedule is fixed.'});
         return json(res,200,{settings:await updateSettings(data)});
       }
       if(!/^[a-f0-9]{64}$/.test(data.id||''))return json(res,400,{error:'Invalid signup.'});
       const invite=await makeInvite(data.id,cohort);
-      return json(res,200,{url:'https://'+req.headers.host+'/challenge'+(cohort===NEXT?nextQuery:'')+'#setup='+invite.id+'&token='+invite.token,expiresAt:invite.expiresAt});
+      return json(res,200,{url:'https://'+req.headers.host+'/challenge'+cohortQuery(cohort)+'#setup='+invite.id+'&token='+invite.token,expiresAt:invite.expiresAt});
     }
     if(data.action==='logout'){res.setHeader('Set-Cookie',participantCookie(''));return json(res,200,{ok:true});}
     if(!secret())return json(res,503,{error:'Participant login is not configured yet.'});
@@ -82,7 +77,7 @@ export default async function handler(req,res){
       return json(res,202,{ok:true});
     }
     if(data.action==='activate'||data.action==='reset-password'||data.action==='login'){
-      if(!await allowAttempt(cohort===NEXT?'participant-auth-november':'participant-auth',req))return json(res,429,{error:'Too many attempts. Try again in 10 minutes.'});
+      if(!await allowAttempt('participant-auth',req))return json(res,429,{error:'Too many attempts. Try again in 10 minutes.'});
       if(!validPassword(data.password))return json(res,400,{error:'Use a password between 10 and 128 characters.'});
       let identity;
       if(data.action!=='login'){
@@ -97,6 +92,7 @@ export default async function handler(req,res){
       res.setHeader('Set-Cookie',participantCookie(issueParticipant(identity.id,identity.version)));return json(res,200,{ok:true});
     }
     if(data.action==='join-next'){
+      if(cohort!==JANUARY)return json(res,409,{error:'Use the January extension link to continue.'});
       const person=await validateIdentity(participantIdentity(req));
       if(!person)return json(res,401,{error:'Please log in to continue.'});
       return json(res,200,await joinNext(person,data.rollover));

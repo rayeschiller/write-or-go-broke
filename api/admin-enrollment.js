@@ -1,6 +1,6 @@
 import {FundingConflict} from '../lib/funding.js';
 import {sendWelcomeForRequest} from '../lib/welcome.js';
-import {FOUNDING, NEXT} from '../lib/cohorts.js';
+import {FOUNDING, COHORTS} from '../lib/cohorts.js';
 import {authenticated,sameOrigin,json,body} from '../lib/admin-auth.js';
 import {getStore,PaymentConflict,SignupNotFound,PaymentRequired} from '../lib/store.js';
 export default async function handler(req,res){
@@ -9,7 +9,7 @@ export default async function handler(req,res){
   if(!sameOrigin(req))return json(res,403,{error:'Please update enrollment from this website.'});
   let data;try{data=body(req);}catch{return json(res,400,{error:'Invalid request.'});}
   const cohort=new URL(req.url||'/','https://'+req.headers.host).searchParams.get('cohort')??FOUNDING;
-  if(cohort!==FOUNDING&&cohort!==NEXT)return json(res,400,{error:'Invalid cohort.'});
+  if(!COHORTS.includes(cohort))return json(res,400,{error:'Invalid cohort.'});
   if(!/^[a-f0-9]{64}$/.test(data.id||'') || typeof data.enrolled!=='boolean' || !(data.expectedVersion===null || (typeof data.expectedVersion==='string' && data.expectedVersion.length<=200)))return json(res,400,{error:'Invalid enrollment update.'});
   try{const payment=await getStore().setEnrollment(data.id,data.enrolled,data.expectedVersion,cohort);const welcome=payment.paid&&payment.enrolled?await sendWelcomeForRequest(req,data.id,cohort):{status:'skipped'};return json(res,200,{ok:true,payment,welcome});}
   catch(error){

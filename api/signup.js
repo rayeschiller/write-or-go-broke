@@ -1,15 +1,14 @@
 import {handle} from '../lib/handler.js';
-import {NEXT} from '../lib/cohorts.js';
+import {JANUARY,NOVEMBER} from '../lib/cohorts.js';
 import {nextRegistrationOpen} from '../lib/next-cohort.js';
 
 export default async function handler(req,res){
-  if(req.method==='GET'&&new URL(req.url||'/api/signup','https://'+req.headers.host).searchParams.get('cohort')===NEXT){
+  if(req.method==='GET'){
+    const cohort=new URL(req.url||'/api/signup','https://'+req.headers.host).searchParams.get('cohort');
     res.setHeader('Cache-Control','no-store');
-    try{return res.status(200).json({open:await nextRegistrationOpen()});}
-    catch(error){
-      console.error('November registration status failed:',error.name);
-      return res.status(503).json({error:'Could not check November registration.'});
-    }
+    if(cohort===NOVEMBER)return res.status(200).json({open:false});
+    if(cohort!==JANUARY)return res.status(400).json({error:'Invalid cohort.'});
+    return res.status(200).json({open:nextRegistrationOpen()});
   }
   return handle(req,res,'signup');
 }

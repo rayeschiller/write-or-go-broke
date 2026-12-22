@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {participantIdentity} from '../lib/participant-auth.js';
 import {validateIdentity,settings,allowAttempt} from '../lib/participant-store.js';
 import {read} from '../lib/store.js';
-import {FOUNDING,NEXT,signupPath,paymentPath} from '../lib/cohorts.js';
+import {FOUNDING,COHORTS,signupPath,paymentPath} from '../lib/cohorts.js';
 import {personInCohort} from '../lib/next-cohort.js';
 import {AccountError} from '../lib/participant-store.js';
 import {challengeState} from '../lib/challenge.js';
@@ -12,7 +12,7 @@ export default async function handler(req,res){
  try{
   const query=new URL(req.url||'/api/photo','https://'+req.headers.host).searchParams;
   const cohort=query.get('cohort')??FOUNDING;
-  if(cohort!==FOUNDING&&cohort!==NEXT)return json(res,400,{error:'Invalid cohort.'});
+  if(!COHORTS.includes(cohort))return json(res,400,{error:'Invalid cohort.'});
   const identity=await validateIdentity(participantIdentity(req));if(!identity)return json(res,401,{error:'Please log in.'});
   const person=await personInCohort(identity,cohort);
   const payment=await read(paymentPath(person.id,cohort));if(!payment?.data.paid||!payment?.data.enrolled)return json(res,403,{error:'Challenge enrollment required.'});

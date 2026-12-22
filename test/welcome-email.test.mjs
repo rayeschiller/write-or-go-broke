@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWelcomeSender} from '../lib/welcome-flow.js';
 import {welcomeEmail} from '../lib/welcome-email.js';
-import {FOUNDING,NEXT,signupPath,paymentPath} from '../lib/cohorts.js';
+import {FOUNDING,NOVEMBER,signupPath,paymentPath} from '../lib/cohorts.js';
 const id='a'.repeat(64),createdAt='2026-11-18T12:00:00Z';
 function fixture({paid=true,enrolled=true,cohort=FOUNDING}={}){
  let time=Date.parse('2026-11-19T02:00:00Z'),version=0,prepareCalls=0,accepted=0,failSentSave=false,failBeforeSend=false;
@@ -34,7 +34,7 @@ test('welcome only sends for paid and enrolled writers',async()=>{
  }
 });
 test('sends a private setup link once and keeps a receipt without token or payload',async()=>{
- const f=fixture({cohort:NEXT});assert.equal((await f.send()).status,'sent');
+ const f=fixture({cohort:NOVEMBER});assert.equal((await f.send()).status,'sent');
  const payload=f.attempts[0].payload;assert.equal(payload.subject,'Welcome to the cohort');assert.deepEqual(payload.to,['comic@example.invalid']);assert.match(payload.text,/#setup=/);assert.match(payload.html,/Test &lt;Comic&gt;/);
  const receipt=[...f.records.entries()].find(([path])=>path.startsWith('welcome/'))[1].data;
  assert.equal(receipt.status,'sent');assert.equal(receipt.access,undefined);assert.equal(receipt.payload,undefined);
@@ -60,7 +60,7 @@ test('missing provider configuration leaves enrollment intact',async()=>{
  const f=fixture();f.settings.enabled=false;assert.equal((await f.send()).status,'failed');assert.equal(f.prepareCalls,0);assert.equal(f.records.get(paymentPath(id)).data.enrolled,true);
 });
 test('November welcome requires the payment to match this signup',async()=>{
- const f=fixture({cohort:NEXT});f.records.get(paymentPath(id,NEXT)).data.signupCreatedAt='old';assert.equal((await f.send()).status,'skipped');
+ const f=fixture({cohort:NOVEMBER});f.records.get(paymentPath(id,NOVEMBER)).data.signupCreatedAt='old';assert.equal((await f.send()).status,'skipped');
 });
 test('returning-writer email uses existing login without password-reset copy',()=>{
  const email=welcomeEmail({name:'Alex',url:'https://write.rayeschiller.com/challenge?cohort=november-2026',setup:false});assert.match(email.text,/existing email and password/);assert.doesNotMatch(email.text,/expires|#setup|set up your password/);
@@ -74,12 +74,12 @@ function linkFixture(account,founding){
  const read=async path=>path.startsWith('accounts/')?account?{data:account,etag:'current'}:null:founding?{data:founding,etag:'founding'}:null;
  const write=async(path,data,previous)=>{writes.push({path,data,previous});account=data;};
  const prepare=createWelcomeLinkPreparer({read,write,now:()=>Date.parse('2026-11-19T02:00:00Z')});
- const args={id,cohort:NEXT,signup:{createdAt},access:'private-test-token',expiresAt:'2026-11-22T02:00:00Z',origin:'https://write.rayeschiller.com'};
+ const args={id,cohort:NOVEMBER,signup:{createdAt},access:'private-test-token',expiresAt:'2026-11-22T02:00:00Z',origin:'https://write.rayeschiller.com'};
  return {prepare,args,writes};
 }
 test('new-writer setup uses a one-use hashed invitation and reuses it on recovery',async()=>{
  const f=linkFixture();const link=await f.prepare(f.args);assert.equal(link.setup,true);assert.match(link.url,/\?cohort=november-2026#setup=/);
- assert.equal(f.writes[0].data.inviteHash,digest(f.args.access));assert.equal(f.writes[0].data.inviteCohort,NEXT);assert.equal(f.writes[0].data.inviteSignupCreatedAt,createdAt);
+ assert.equal(f.writes[0].data.inviteHash,digest(f.args.access));assert.equal(f.writes[0].data.inviteCohort,NOVEMBER);assert.equal(f.writes[0].data.inviteSignupCreatedAt,createdAt);
  await f.prepare(f.args);assert.equal(f.writes.length,1);
 });
 test('welcome does not alter an existing password or auth version',async()=>{
@@ -101,7 +101,7 @@ test('stale returning linkage cannot create an invitation',async()=>{
  await assert.rejects(f.prepare(f.args),/linkage/);assert.equal(f.writes.length,0);
 });
 test('staging does not send real welcome emails',async()=>{
- const result=await sendWelcomeForRequest({headers:{host:'write-or-go-broke-staging.vercel.app'}},id,NEXT);assert.equal(result.status,'skipped');
+ const result=await sendWelcomeForRequest({headers:{host:'write-or-go-broke-staging.vercel.app'}},id,NOVEMBER);assert.equal(result.status,'skipped');
 });
 
 import {welcomeTestEmail} from '../lib/welcome-email.js';

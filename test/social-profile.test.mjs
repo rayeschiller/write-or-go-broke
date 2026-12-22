@@ -32,12 +32,13 @@ async function request(body,action='signup'){
   return {...result,added,removed,storageCalls};
 }
 test('API requires a valid profile before accessing storage, for either cohort',async()=>{
-  for(const cohort of [undefined,'november-2026'])for(const socialProfile of [undefined,'','https://example.com/me','https://instagram.com/p/example']){
+  for(const cohort of [undefined,'november-2026','january-2027'])for(const socialProfile of [undefined,'','https://example.com/me','https://instagram.com/p/example']){
     const result=await request({...base,cohort,socialProfile});
     assert.equal(result.status,400);assert.match(result.body.error,/Instagram or TikTok/);assert.equal(result.storageCalls,0);
   }
 });
-test('API passes canonical profile to signup storage',async()=>{
+test('API passes canonical profile to signup storage',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-23T12:00:00Z')});
   const result=await request({...base,socialProfile:'tiktok.com/@comic?share=abc'});
   assert.equal(result.status,200);assert.equal(result.added.socialProfile,'https://www.tiktok.com/@comic');
   assert.equal(result.added.phone,'+12025550100');assert.equal(result.added.email,base.email);

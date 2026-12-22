@@ -1,10 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fundingQuote, assertPayoutAvailable, assertRolloverAvailable, createFundingLock, FundingConflict} from '../lib/funding.js';
+import {fundingQuote, payoutSummary, assertPayoutAvailable, assertRolloverAvailable, createFundingLock, FundingConflict} from '../lib/funding.js';
 
 const createdAt='2026-10-19T00:00:00Z';
 const signup={createdAt:'2026-11-17T00:00:00Z',foundingSignupCreatedAt:createdAt};
 const paid={signupCreatedAt:signup.createdAt,paid:true,method:'rollover'};
+test('founding balances deduct only the confirmed November credit, including legacy and partial amounts',()=>{
+  const person={createdAt,projectedCents:16450};
+  assert.deepEqual(payoutSummary(person,null,signup,paid),{
+    paidBack:false,returnedCents:0,appliedToNovemberCents:15000,balanceCents:1450
+  });
+  assert.equal(payoutSummary({...person,projectedCents:13795},null,signup,paid).balanceCents,0);
+  assert.equal(payoutSummary(person,null,signup,{...paid,rolloverCents:12000}).balanceCents,4450);
+  for(const payment of [null,{...paid,paid:false},{...paid,method:'venmo'},{...paid,signupCreatedAt:'old'}]){
+    assert.equal(payoutSummary(person,null,signup,payment).balanceCents,16450);
+  }
+  assert.equal(payoutSummary(person,null,{...signup,foundingSignupCreatedAt:'old'},paid).balanceCents,16450);
+});
 test('a returned balance preserves historical earnings but requires a fresh full stake',()=>{
   for(const amountCents of [14499,14503,16170]){
     const quote=fundingQuote(amountCents,{sent:true,amountCents,signupCreatedAt:createdAt},createdAt);

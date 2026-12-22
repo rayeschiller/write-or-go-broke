@@ -150,7 +150,6 @@ input[type=file] { background: var(--paper); border-color: var(--line); border-r
 #renewal-row-status { font-size: 12px; }
 #renewal-open { background: var(--pink); color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; min-height: 44px; font: 12px/1.5 var(--mono); padding: 12px 17px; }
 #renewal-open:hover { background: var(--lavender); }
-#renewal-dialog dd { font-family: var(--mono); font-weight: 500; }
 #rollover-quote dl { margin-left: 0; margin-right: 0; }
 .celebration-dialog { border-color: var(--ink); }
 .celebration-dialog h2 { color: var(--ink); font: 700 48px/1.2 'DM Sans', sans-serif; letter-spacing: -2px; margin: 0 0 24px; }
@@ -163,7 +162,7 @@ input[type=file] { background: var(--paper); border-color: var(--line); border-r
 .confetti-piece:nth-child(3n) { background: var(--sheet) !important; }
 #toast { background: var(--ink); color: var(--sheet); border-radius: 3px; font-size: 12px; }
 #app-error { grid-column: 2; }
-#app-error, #draft-error, #renewal-error { color: #962d52; }
+#app-error, #draft-error { color: #962d52; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--button); outline-offset: 4px; }
 
 @media (max-width: 1050px) {
@@ -224,6 +223,5 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .writing-clock output { font-size: 44px; }
   .celebration-dialog h2 { font-size: 40px; }
   .balance-line { font-size: 12px; }
-  #renewal-dialog .balance-line { flex-wrap: wrap; gap: 7px 16px; }
   #renewal-open { width: 100%; }
 }

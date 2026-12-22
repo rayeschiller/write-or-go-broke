@@ -12,7 +12,24 @@
   <p id="reset-status" role="status" aria-live="polite"></p>
   <button type="button" id="back-to-login" class="account-link">Back to sign in</button>
 </section>
-<section id="next-panel" class="account-panel" hidden><div class="section-label">NOVEMBER 22 – DECEMBER 21</div><h1>November <em class="zine-highlight">cohort.</em></h1><p id="next-status" role="status"></p><a id="renewal-link" class="home-link" href="/cohort#renewal" hidden>Manage November enrollment ↗</a><a id="november-link" class="home-link" href="/cohort?cohort=november-2026" hidden>Open November cohort ↗</a><a id="founding-link" class="home-link" href="/cohort" hidden>View founding cohort ↗</a><a class="home-link" href="/#join">New writer signup ↗</a></section>
+<section id="next-panel" class="account-panel" hidden>
+  <div class="section-label">JANUARY 1–30, 2027  ✳  30 DAYS</div>
+  <h1 id="renewal-title">Another <em class="zine-highlight">30 days?</em></h1>
+  <p id="next-status" role="status" aria-live="polite"></p>
+  <div id="renewal-details" hidden>
+    <p>Write for 10 minutes a day and check in by midnight Pacific. Same deal, $5 a day.</p>
+    <p><span id="payout-status">Raye will return your full November balance on Venmo whether you extend or sit this one out.</span> January starts with a fresh <strong>$150</strong>.</p>
+  </div>
+  <button type="button" id="join-next" class="button" hidden>REQUEST MY JANUARY SPOT ↗</button>
+  <p id="renewal-help" class="account-help" hidden>Request by December 31, Pacific time. This button won’t charge you.</p>
+  <a class="button" id="venmo-link" href="https://venmo.com/Raye-Schiller" target="_blank" rel="noopener noreferrer" hidden>OPEN VENMO ↗</a>
+  <p id="renewal-error" role="alert"></p>
+  <nav class="past-rounds" aria-label="Other cohorts">
+    <a id="november-link" class="home-link" href="/cohort?cohort=november-2026" hidden>View November results &amp; payout ↗</a>
+    <a id="founding-link" class="home-link" href="/cohort" hidden>View founding cohort ↗</a>
+    <a id="new-writer-link" class="home-link" href="/#join" hidden>New writer signup ↗</a>
+  </nav>
+</section>
 <section id="challenge-panel" hidden><div class="section-label" id="greeting">YOUR DAILY WRITING COMMITMENT</div><h1>Daily check-in.</h1><div class="cohort-details" id="schedule"></div><div id="notice" role="status"></div>
 <section id="checkin-card" class="checkin-card"><div><div class="section-label" id="day-label">TODAY'S CHECK-IN</div><h2 id="checkin-title">TEN MINUTES.<br>THAT'S THE DEAL.</h2><p id="deadline"></p></div><form id="checkin-form"><label class="check"><input type="checkbox" id="wrote" required><span>I wrote standup for at least 10 minutes today. Honor system. Bad jokes count.</span></label><button class="button" type="submit">I DID MY 10 MINUTES <span>✓</span></button></form><p id="checkin-status" role="status" aria-live="polite"></p></section>
-<div class="progress-stats"><article><span>DAYS WRITTEN</span><strong id="completed-count">0 / 30</strong></article><article><span>STAKE PROTECTED</span><strong id="protected-stake">$0</strong><small>Your completed days × $5</small></article></div><div class="calendar-heading"><h2>YOUR 30 DAYS.</h2><button id="refresh" class="secondary">Refresh ↻</button></div><div id="calendar" class="calendar" role="list" aria-label="Your daily writing record"></div><p class="account-help">Check-ins are saved to your account. You can log in with either signup email or phone on another device. Payment and pool payouts are handled separately.</p></section></main><script src="/challenge/challenge.js" defer></script></body></html>
+<div class="progress-stats"><article><span>DAYS WRITTEN</span><strong id="completed-count">0 / 30</strong></article><article><span>STAKE PROTECTED</span><strong id="protected-stake">$0</strong><small>Your completed days × $5</small></article></div><div class="calendar-heading"><h2>YOUR 30 DAYS.</h2><button id="refresh" class="secondary">Refresh ↻</button></div><div id="calendar" class="calendar" role="list" aria-label="Your daily writing record"></div><p class="account-help">Check-ins are saved to your account. You can log in with either signup email or phone on another device. Payment and pool payouts are handled separately.</p></section></main><script type="module" src="/challenge/challenge.js"></script></body></html>

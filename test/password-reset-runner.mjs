@@ -43,19 +43,19 @@ process.env.VERCEL_ENV='production';
 const {default:handler}=await import('../api/participant.js');
 const {digest,passwordRecord,verifyPassword}=await import('../lib/participant-auth.js');
 const {validateIdentity}=await import('../lib/participant-store.js');
-const {NEXT,signupPath}=await import('../lib/cohorts.js');
+const {NOVEMBER,signupPath}=await import('../lib/cohorts.js');
 const email='writer@example.invalid';
 const id=digest(email);
 const accountPath='accounts/'+id+'.json';
 const signup={email,createdAt:'2026-10-19T00:00:00Z'};
 save(signupPath(id),signup);
-save(signupPath(id,NEXT),{...signup,source:'returning'});
+save(signupPath(id,NOVEMBER),{...signup,source:'returning'});
 save(accountPath,{...await passwordRecord('initial password'),signupCreatedAt:signup.createdAt,authVersion:'old-session'});
 
 async function post(body,host='write.rayeschiller.com'){
   const headers={host,origin:'https://'+host,'content-type':'application/json'};
   const result={headers:{}};
-  await handler({method:'POST',url:'/api/participant?cohort='+NEXT,headers,body},{
+  await handler({method:'POST',url:'/api/participant?cohort='+NOVEMBER,headers,body},{
     setHeader(name,value){result.headers[name]=value;},
     status(code){result.status=code;return this;},
     json(value){result.body=value;},
@@ -74,7 +74,7 @@ const resetUrl=new URL(messages[0].text.match(/https:\/\/[^\s]+/)[0]);
 const htmlLink=messages[0].html.match(/href="([^"]+)"[^>]*>RESET PASSWORD</)?.[1];
 assert.equal(htmlLink?.replaceAll('&amp;','&'),resetUrl.href);
 assert.equal(resetUrl.origin,'https://write.rayeschiller.com');
-assert.equal(resetUrl.searchParams.get('cohort'),NEXT);
+assert.equal(resetUrl.searchParams.get('cohort'),NOVEMBER);
 const fragment=new URLSearchParams(resetUrl.hash.slice(1));
 const token=fragment.get('token');
 assert.equal(fragment.get('reset'),id);

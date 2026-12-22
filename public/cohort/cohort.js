@@ -1,11 +1,12 @@
+import {FOUNDING, NOVEMBER, JANUARY, cohortQuery, selectedCohort} from '../cohorts.js';
 import {filterWriting} from './writing-filters.js';
 const $=s=>document.querySelector(s);let visibleWriting=20;const expandedWriting=new Set();let model=null,mode='text',photoUrl=null,photoFile=null,existingPhotoId=null,editingDate=null,busy=false;
-const nextRound=new URLSearchParams(location.search).get('cohort')==='november-2026';
-const nextQuery=nextRound?'?cohort=november-2026':'';
+const cohort=selectedCohort(new URLSearchParams(location.search));
+const query=cohortQuery(cohort);
 const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2}).format(c/100);
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function toast(text){$('#toast').textContent=text;setTimeout(()=>$('#toast').textContent='',5500);}
-async function api(action,data){const response=await fetch('/api/participant'+(nextQuery+(data?'':(nextQuery?'&':'?')+'action='+action)),{...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})}:{}),credentials:'same-origin',cache:'no-store'});let result;try{result=await response.json();}catch{throw Error('Could not connect. Please try again.');}if(response.status===401){location.replace('/challenge'+nextQuery);throw Error('Please log in.');}if(!response.ok)throw Error(result.error||'Request failed.');return result;}
+async function api(action,data){const response=await fetch('/api/participant'+(query+(data?'':(query?'&':'?')+'action='+action)),{...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})}:{}),credentials:'same-origin',cache:'no-store'});let result;try{result=await response.json();}catch{throw Error('Could not connect. Please try again.');}if(response.status===401){location.replace('/challenge'+query);throw Error('Please log in.');}if(!response.ok)throw Error(result.error||'Request failed.');return result;}
 function view(name){for(const b of document.querySelectorAll('[data-view]')){const active=b.dataset.view===name;b.classList.toggle('active',active);if(b.getAttribute('role')==='tab')b.setAttribute('aria-selected',String(active));}$('#scoreboard-view').hidden=name!=='scoreboard';$('#writing-view').hidden=name!=='writing';}
 function dayLabel(date){return new Date(date+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});}
 function avatar(person){const initials=person.name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();return el('span',initials,'avatar');}
@@ -14,12 +15,29 @@ function render(resetFeed=true){
  $('#profile-name').textContent=me.name;$('#cohort-day').textContent=model.day?'Day '+model.day+' of 30':model.phase==='upcoming'?'Starts '+dayLabel(model.schedule.startDate):'30-day challenge complete';
  $('#actual-day').textContent=model.day?String(model.day).padStart(2,'0'):model.phase==='ended'?'30':'—';
  $('#actual-date').textContent=model.today?dayLabel(model.today):'';$('#actual-date').dateTime=model.today||'';
- $('#cohort-label').textContent=nextRound?'NOVEMBER COHORT':'FOUNDING COHORT';
- const cohortLabel=nextRound?'November cohort':'Founding cohort';
+ const cohortLabel=({[FOUNDING]:'Founding', [NOVEMBER]:'November', [JANUARY]:'January'})[cohort]+' cohort';
+ $('#cohort-label').textContent=cohortLabel.toUpperCase();
+ const ended=model.phase==='ended';
+ const {balanceCents,paidBack,returnedCents,appliedToNovemberCents}=model.settlement;
+ $('#balance-label').textContent=ended?'REMAINING BALANCE':'PROJECTED RETURN';
+ $('#return-column').textContent=ended?'FINAL RETURN':'PROJECTED RETURN';
+ $('.money-rule').textContent=(ended?'Final':'Projected')+' return = $150 − losses + pool earnings.';
+ $('.reminders').hidden=ended;
+ $('.writing-tips').hidden=ended;
+ $('#checkin-open').hidden=ended;
+ $('#sidebar-checkin').hidden=ended;
+ $('#share-open').hidden=ended;
  $('#cohort-status').textContent=model.schedule.startDate?cohortLabel+' · '+dayLabel(model.schedule.startDate)+' – '+dayLabel(model.endDate)+' · Midnight '+model.schedule.timezone:cohortLabel+' · Schedule pending';
- $('#protected').textContent=money(me.protectedCents);$('#earned').textContent='+'+money(me.earnedCents);$('#lost').textContent='−'+money(me.lostCents);$('#projected').textContent=money(me.projectedCents);$('#written-count').textContent=me.written+' days checked in';
+ $('#protected').textContent=money(me.protectedCents);$('#earned').textContent='+'+money(me.earnedCents);$('#lost').textContent='−'+money(me.lostCents);$('#projected').textContent=money(balanceCents);$('#written-count').textContent=me.written+' days checked in';
  $('#checkin-heading').textContent=me.todayCompleted?'Today’s check-in is saved.':model.phase==='upcoming'?'Starts '+dayLabel(model.schedule.startDate):model.phase==='ended'?'The challenge is complete.':'Have you written today?';
- $('#checkin-detail').textContent=me.todayCompleted?'Today’s $5 is protected.':'AT LEAST 10 MIN BB';$('#checkin-open').textContent=me.todayCompleted?'Add or update writing':'I wrote today ↗';
+ let detail=me.todayCompleted?'Today’s $5 is protected.':'AT LEAST 10 MIN BB';
+ if(ended){
+  detail='You wrote on '+me.written+' of 30 days. Your final return is '+money(me.projectedCents)+'.';
+  if(paidBack)detail=money(returnedCents)+' paid back on Venmo. Your remaining balance is $0.00.';
+  if(appliedToNovemberCents)detail=money(appliedToNovemberCents)+' went toward November. '+(paidBack?money(returnedCents)+' paid back on Venmo. ':'')+'Your remaining balance is '+money(balanceCents)+'.';
+ }
+ $('#checkin-detail').textContent=detail;
+ $('#checkin-open').textContent=me.todayCompleted?'Add or update writing':'I wrote today ↗';
  for(const id of ['#checkin-open','#sidebar-checkin','#share-open'])$(id).disabled=model.phase!=='active';
  $('.closed-day').textContent=model.phase==='active'?'◷ Today’s pool closes at midnight':model.phase==='ended'?'All 30 days are closed':model.schedule.startDate?'Day one is '+dayLabel(model.schedule.startDate):'Schedule pending';
  $('#days-range').textContent='DAYS 1–30';
@@ -29,7 +47,13 @@ function render(resetFeed=true){
   const reps=el('td');const dots=el('div',undefined,'rep-dots');p.days.forEach((done,i)=>{const date=model.dates[i];const state=done?'done':date<model.today?'missed':'pending';const editable=done&&p.id===model.me;const dot=el(editable?'button':'span',done?'✓':date<model.today?'−':String(i+1),state);if(editable){dot.type='button';dot.addEventListener('click',()=>openCheckin(date));}dot.title=dayLabel(date)+': '+(done?'wrote':date<model.today?'no check-in':'not closed');dot.setAttribute('aria-label',dot.title+(editable?' — edit writing':''));dots.append(dot);});reps.append(dots,el('small',p.written+' / 30 days written','rep-caption'));
   row.append(name,reps,el('td',money(p.protectedCents)),el('td','+'+money(p.earnedCents),'positive'),el('td','−'+money(p.lostCents),'negative'),el('td',money(p.projectedCents),'return'));$('#scoreboard-body').append(row);
  });
- $('#balance-lines').replaceChildren();for(const [label,value] of [['Original stake',money(15000)],['Missed-day losses','−'+money(me.lostCents)],['Pool earnings','+'+money(me.earnedCents)],['Projected return',money(me.projectedCents)]]){const line=el('div',undefined,'balance-line');line.append(el('span',label),el('strong',value));$('#balance-lines').append(line);}
+ const lines=[['Original stake',money(15000)],['Missed-day losses','−'+money(me.lostCents)],['Pool earnings','+'+money(me.earnedCents)],[ended?'Final return':'Projected return',money(me.projectedCents)]];
+ if(ended){
+  if(appliedToNovemberCents)lines.push(['Applied to November',money(appliedToNovemberCents)]);
+  lines.push(['Paid back on Venmo',money(returnedCents)],['Remaining balance',money(balanceCents)]);
+  $('#balance-note').textContent=paidBack?'Raye has recorded your payout.':'Raye records payouts here after sending them on Venmo.';
+ }
+ $('#balance-lines').replaceChildren();for(const [label,value] of lines){const line=el('div',undefined,'balance-line');line.append(el('span',label),el('strong',value));$('#balance-lines').append(line);}
  const selection=$('#author-filter').value;$('#author-filter').replaceChildren(new Option('Everyone','all'));for(const p of model.records)$('#author-filter').append(new Option(p.name+(p.id===model.me?' (you)':''),p.id));if([...$('#author-filter').options].some(o=>o.value===selection))$('#author-filter').value=selection;
  $('#post-count').textContent=model.posts.filter(p=>p.shared).length;$('#email-reminder').checked=model.preferences.email;$('#sms-reminder').checked=model.preferences.sms;$('#evening-only').checked=model.preferences.emailTiming==='evening';remindersActive=model.remindersActive;reminderState();
  const chosenDate=$('#date-filter').value;$('#date-filter').replaceChildren(new Option('All dates',''));for(const date of model.dates.filter(d=>d<=model.today).reverse()){const count=model.posts.filter(p=>p.date===date).length;$('#date-filter').append(new Option(dayLabel(date)+' · '+count+' '+(count===1?'post':'posts'),date));}if([...$('#date-filter').options].some(o=>o.value===chosenDate))$('#date-filter').value=chosenDate;
@@ -67,7 +91,7 @@ async function imageData(file){
 $('#checkin-form').addEventListener('submit',async event=>{
  event.preventDefault();if(busy)return;const text=$('#draft').value.trim();if($('#share').checked&&!text&&!existingPhotoId&&!(mode==='photo'&&photoFile)){$('#draft-error').textContent='Add writing or a photo, or turn off sharing.';return;}
  busy=true;const button=$('#checkin-form button[type=submit]');button.disabled=true;button.textContent='Saving…';
- try{let photoId=existingPhotoId;if(mode==='photo'&&photoFile){const image=await imageData(photoFile);const response=await fetch('/api/photo'+nextQuery,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image,...(editingDate?{date:editingDate}:{})})});const result=await response.json();if(!response.ok)throw Error(result.error||'Could not upload photo.');photoId=result.id;}
+ try{let photoId=existingPhotoId;if(mode==='photo'&&photoFile){const image=await imageData(photoFile);const response=await fetch('/api/photo'+query,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image,...(editingDate?{date:editingDate}:{})})});const result=await response.json();if(!response.ok)throw Error(result.error||'Could not upload photo.');photoId=result.id;}
   const wasEditing=!!editingDate;const result=await api(wasEditing?'edit-writing':'checkin',{...(wasEditing?{date:editingDate}:{wrote:$('#wrote').checked}),content:{text,photoId,shared:$('#share').checked}});clearPhoto();$('#checkin-dialog').close();$('#checkin-form').reset();await refresh();if(!wasEditing&&!result.checkin.alreadyCompleted)celebrate();else toast('Your writing is updated.');
  }catch(error){$('#draft-error').textContent=error.message;}finally{busy=false;button.disabled=false;button.textContent=editingDate?'Save changes':'I wrote today ✓';}
 });
@@ -78,82 +102,21 @@ $('#photo').addEventListener('change',()=>{const file=$('#photo').files[0];if(!f
 let remindersActive=false;
 function reminderState(){const email=$('#email-reminder').checked,evening=$('#evening-only').checked;$('#evening-only').disabled=!email;$('#reminder-state').textContent=!remindersActive?'Email reminders are not connected yet.':!email?'Email reminders are off.':evening?'You’ll get one email around 7 pm Pacific, only if you haven’t checked in. Text reminders are not connected.':'Email reminders are on around 9 am and 7 pm Pacific if you haven’t checked in. Text reminders are not connected.';}
 for(const id of ['#email-reminder','#evening-only','#sms-reminder'])$(id).addEventListener('change',async()=>{reminderState();try{await api('preferences',{email:$('#email-reminder').checked,sms:$('#sms-reminder').checked,emailTiming:$('#evening-only').checked?'evening':'both'});toast('Reminder preferences saved.');}catch(error){toast(error.message);}});
-for(const id of ['#logout','#footer-logout'])$(id).addEventListener('click',async()=>{try{await api('logout',{});location.replace('/challenge'+nextQuery);}catch(error){toast(error.message);}});refresh().then(loadRenewalEntry).catch(error=>{$('#app-error').textContent=error.message;});
-let renewal;
-
-function renderRenewalEntry(next){
- $('#founding-round-link').hidden=!(nextRound&&next.foundingEnrolled);
- $('#renewal-row').hidden=nextRound||!(next.canJoin||next.requested||next.enrolled);
- $('#round-link').hidden=!next.enrolled;
- const button=$('#renewal-open');
- button.hidden=next.enrolled;
- button.textContent=next.requested?'View request':'Enroll in next cohort?';
- const status=$('#renewal-row-status');
- if(next.enrolled)status.textContent='Enrolled';
- else if(next.paid)status.textContent='Stake confirmed · Enrollment pending';
- else if(next.requested)status.textContent=next.rollover?'Enrollment requested · Rollover pending':'Enrollment requested';
- else status.textContent='Use your current balance toward the next cohort.';
-}
+for(const id of ['#logout','#footer-logout'])$(id).addEventListener('click',async()=>{try{await api('logout',{});location.replace('/challenge'+query);}catch(error){toast(error.message);}});refresh().then(loadRenewalEntry).catch(error=>{$('#app-error').textContent=error.message;});
 
 async function loadRenewalEntry(){
  try{
-  renderRenewalEntry(await api('next-status'));
-  if(location.hash==='#renewal'&&!$('#renewal-row').hidden&&!$('#renewal-open').hidden)openRenewal();
+  const next=await api('next-status');
+  $('#founding-round-link').hidden=cohort===FOUNDING||!next.foundingEnrolled;
+  $('#november-round-link').hidden=cohort===NOVEMBER||!next.novemberEnrolled;
+  $('#renewal-row').hidden=cohort===JANUARY||!(next.canJoin||next.requested);
+  const link=$('#renewal-open');
+  link.href=next.enrolled?'/cohort'+cohortQuery(JANUARY):'/extend';
+  link.textContent=next.enrolled?'Open January cohort ↗':next.requested?'View January request ↗':'Extend for January ↗';
+  $('#renewal-row-status').textContent=next.enrolled?'You’re enrolled.':next.paid?'Stake received. Enrollment pending.':
+    next.requested?'Request saved. Awaiting payment confirmation.':next.novemberEnrolled?'A fresh $150 stake. Your November payout is separate.':'Use your existing login and a fresh $150 stake.';
+  if(location.hash==='#renewal'&&!$('#renewal-row').hidden)location.replace(link.href);
  }catch(error){toast(error.message);}
 }
-
-function renderQuote(){
- const {next,quote}=renewal;
- $('#rollover-quote').hidden=!quote;
- if(!quote)return;
- const useBalance=!quote.paidBack&&(next.requested?next.rollover:$('#rollover').checked);
- $('#rollover').disabled=quote.paidBack;
- if(quote.paidBack)$('#rollover').checked=false;
- $('#quote-heading').textContent=quote.paidBack?'Founding balance paid back · Start fresh':quote.estimated?'Estimated payment and payout':'Payment and payout';
- $('#quote-balance').textContent=money(quote.balanceCents);
- $('#quote-credit').textContent=money(useBalance?quote.rolloverCents:0);
- $('#quote-owed').textContent=money(useBalance?quote.owedCents:quote.stakeCents);
- $('#quote-payout').textContent=money(useBalance?quote.payoutCents:(quote.availableCents??quote.balanceCents));
-}
-
-function renderRenewal(){
- const {next}=renewal;
- renderRenewalEntry(next);
- const canSubmit=next.canJoin&&!next.requested;
- $('#renewal-form').hidden=!canSubmit;
- $('#join-next').hidden=!canSubmit;
- $('#renewal-status').textContent=next.enrolled?'You’re enrolled in the November cohort.':
-  next.paid?'Raye confirmed your stake. Enrollment is pending.':
-  next.requested?(next.paidBack?'Your founding balance was paid back. Send a fresh $150 on Venmo to @Raye-Schiller to re-enroll.':next.rollover?'Rollover requested. Raye will confirm your final balance and any Venmo top-up.':'Enrollment requested. Send $150 on Venmo to @Raye-Schiller.'):
-  next.canJoin?'Choose how to fund your November stake.':'November enrollment is closed.';
- renderQuote();
-}
-
-async function openRenewal(){
- $('#renewal-status').textContent='Loading your balance…';
- $('#renewal-error').textContent='';
- $('#renewal-form').hidden=true;
- $('#join-next').hidden=true;
- $('#rollover-quote').hidden=true;
- $('#renewal-dialog').showModal();
- try{renewal=await api('renewal-status');renderRenewal();}
- catch(error){$('#renewal-status').textContent=error.message;}
-}
-
-$('#renewal-open').addEventListener('click',openRenewal);
-$('#rollover').addEventListener('change',renderQuote);
-$('#renewal-form').addEventListener('submit',async event=>{
- event.preventDefault();
- const button=$('#join-next');
- const rollOver=$('#rollover').checked;
- button.disabled=true;
- $('#renewal-error').textContent='';
- try{
-  const saved=await api('join-next',{rollover:rollOver});
-  Object.assign(renewal.next,saved);
-  renderRenewal();
- }catch(error){$('#renewal-error').textContent=error.message;}
- finally{button.disabled=false;}
-});
 // Full cohort reads are expensive; saves still refresh immediately above.
 setInterval(()=>{if(!busy&&!document.hidden&&!document.querySelector('dialog[open]'))refresh().catch(()=>{});},15*60*1000);

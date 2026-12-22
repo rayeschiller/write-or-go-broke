@@ -40,9 +40,6 @@ body,.sidebar{background:var(--paper);color:var(--ink)}.preview-strip{background
 
 .post-text.is-collapsed{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;max-height:11.4em}.read-writing{display:block;font-size:12px;margin:-8px 0 18px;text-decoration:underline;text-underline-offset:3px}.writing-pagination{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:18px;padding:24px 0;font-size:12px;color:var(--muted)}.writing-card{min-width:0}.writing-card .post-text{overflow-wrap:anywhere}.writing-pagination .secondary{font-size:13px}
 
-#renewal-dialog dd { margin: 0; font-weight: 700; white-space: nowrap; }
-#renewal-dialog .balance-line { gap: 1rem; }
-#renewal-error:empty { display: none; }
 
 #renewal-row:not([hidden]) {
   display: flex;

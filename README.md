@@ -24,11 +24,44 @@ missing. No external database integration or schema migration is needed.
 npm ci; npm test. npm run build requires the connected store environment variable.
 API checks cover validation, duplicates, removal matching, rate limits and failures.
 
-## Scope
+## January 2027
 
-Email/phone signup with separate SMS consent is active. Messages, payments, check-ins,
-proof uploads and payouts are not activated. The leaderboard is clearly a sample.
-Ray Lau is credited as the quoted comedian, using wording supplied by the user.
+The new round runs January 1–30 with a midnight Pacific deadline. Registration
+opens when the November 22–December 21 round ends and closes when January begins.
+
+- Share [the renewal link](https://write.rayeschiller.com/extend) with founding
+  and November writers, including founders who skipped November. Writers sign
+  in with their existing email or phone and password. Only **Request my January
+  spot** saves a request. Their login, earlier writing and reminder choices stay
+  connected. Use email for a shared phone number.
+- Use **November Venmo payouts** in `/admin` to see who is still owed money.
+  After sending the full return in Venmo, use **Record Venmo payout** and enter
+  the date sent and an optional reference. The remaining balance becomes zero.
+  The final return stays on the scoreboard. Undoing the mark restores the
+  balance and leaves an entry in the admin history. To keep settled amounts
+  consistent, enrollment and check-in corrections require undoing the affected
+  cohort's payout marks first. Under **Founding cohort** open **Balances &
+  payouts** to record any remainder after an earlier November rollover.
+- [January renewals](https://write.rayeschiller.com/admin?cohort=january-2027&view=extensions) keeps each
+  returning writer's request time in Pacific time, prior cohorts and status.
+  Filter by **Awaiting payment**, **Ready to enroll** or **Enrolled**. Pending
+  includes everyone still awaiting enrollment. The earlier rosters and November
+  payout list show matching January renewal statuses.
+- Confirm each fresh $150 Venmo payment before enrolling the writer. Enrollment
+  triggers the production welcome email. A November payout can happen before or
+  after the request. No November balance carries forward.
+- The homepage accepts new writers for January. Both signup paths use the
+  January roster. Scheduled email reminders run during the active round.
+
+### Local review
+
+Run `node --experimental-test-module-mocks scripts/preview-january.mjs` on Node 24.
+Open [the November writer](http://127.0.0.1:4317/preview/writer),
+[the founder who skipped November](http://127.0.0.1:4317/preview/founder),
+[January renewals](http://127.0.0.1:4317/preview/renewals) or
+[the payout tracker](http://127.0.0.1:4317/preview/admin). These use sample
+records held in memory and a simulated December 24. Restart to reset the demo.
+The preview disables external email delivery and replaces Venmo links.
 
 ## Owner dashboard
 
@@ -38,13 +71,12 @@ browser history before a same-origin sign-in request. The key is stored only as 
 encrypted production environment variable. It is never embedded in public source.
 A signed, Secure, HttpOnly, SameSite=Strict cookie lasts 7 days. Every admin API
 authenticates the session; write requests also require a matching HTTPS origin.
-Private responses are never cached. Payment documents live under payments/ in the
-existing private store. Conditional writes prevent stale tabs from overwriting
+Private responses are never cached. Cohort payments live in separate folders in the private store. Conditional writes prevent stale tabs from overwriting
 changes. Payment marks are manual, reversible, and never initiate a money transfer.
 
 Keep the owner link private. Rotating ADMIN_ACCESS_KEY invalidates existing sessions.
 
-Paid participants can be explicitly enrolled in the founding challenge. Enrollment is
+Paid participants can be explicitly enrolled in each challenge. Enrollment is
 stored alongside payment state with a cohort ID and timestamp. Unpaid enrollment is
 rejected server-side. Undoing payment clears enrollment; undoing enrollment preserves
 payment. Existing paid records remain unenrolled until the owner chooses to enroll.
@@ -66,13 +98,13 @@ Resend configuration (`RESEND_API_KEY`, `REMINDER_FROM`, optional
 `REMINDER_REPLY_TO`). First-time account setup still uses the enrollment link.
 
 Login attempts are limited by IP and contact. Shared phone numbers must use email.
-Participants can see only their own writing record. Check-ins require current paid
+Participants can view their own writing and posts shared with their cohort. Check-ins require current paid
 enrollment and a server-confirmed active challenge date. The server derives today's
 date from the configured cohort timezone; clients cannot choose past/future dates.
 One immutable check-in document per person/date makes repeat requests idempotent.
-No automatic payments, forfeiture transfers, email/SMS delivery or reminders run.
+All Venmo transfers happen outside the app. SMS delivery is disabled.
 
-The owner configures the October 19 start and chooses the deadline timezone under
-Challenge schedule. Check-ins stay closed until both values are confirmed. Settings
+The founding cohort used the owner-configured October 19 schedule.
+Later cohorts use fixed dates in `lib/cohorts.js`. Check-ins stay closed until both values are confirmed. Settings
 lock when the challenge starts. The cohort is exactly 30 calendar days, including
 DST transitions. Each check-in confirms at least 10 minutes of standup writing.

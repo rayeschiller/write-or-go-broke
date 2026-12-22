@@ -1,12 +1,13 @@
+import {NOVEMBER, JANUARY, cohortQuery, selectedCohort} from '../cohorts.js';
 const $=s=>document.querySelector(s);let model=null,busy=false;
-const nextQuery='?cohort=november-2026';
-const nextRound=new URLSearchParams(location.search).get('cohort')==='november-2026';
+const cohort=selectedCohort(new URLSearchParams(location.search));
+const query=cohortQuery(cohort);
 const params=new URLSearchParams(location.hash.slice(1));
 let reset=params.has('reset'),linkId=params.get(reset?'reset':'setup'),access=params.get('token');
 if(linkId||access||reset)history.replaceState(null,'',location.pathname+location.search);
 function message(selector,text,error=false){const e=$(selector);e.textContent=text;e.className=text?(error?'error':'notice'):'';}
 async function api(data){
- const r=await fetch('/api/participant'+(nextRound?nextQuery:''),{...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{}),credentials:'same-origin',cache:'no-store'});
+ const r=await fetch('/api/participant'+(data?.action==='join-next'?cohortQuery(JANUARY):query),{...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{}),credentials:'same-origin',cache:'no-store'});
  let result;try{result=await r.json();}catch{throw Error('Could not connect. Please refresh and try again.');}
  if(!r.ok){const e=Error(result.error||'Could not complete the request.');e.status=r.status;throw e;}return result;
 }
@@ -15,10 +16,10 @@ function loginView(){
  $('#reset-panel').hidden=true;
  $('#identifier-field').hidden=false;$('#identifier').required=true;
  $('#confirm-field').hidden=true;$('#confirm-password').required=false;
- $('#login-title').innerHTML='Your writing<br><em class="zine-highlight">era awaits.</em>';
- $('#login-intro').textContent='Use the email or phone number from your signup and your password.';
+ $('#login-title').innerHTML=cohort===JANUARY?'Write with us<br>in <em class="zine-highlight">January.</em>':'Your writing<br><em class="zine-highlight">era awaits.</em>';
+ $('#login-intro').textContent=cohort===JANUARY?'January 1–30, 2027. Sign in with your existing email or phone and password to extend or open your cohort.':'Use the email or phone number from your signup and your password.';
  $('#password-label').textContent='PASSWORD';$('#password').autocomplete='current-password';
- $('#login-button').textContent='LET’S WRITE ↗';$('#forgot-password').hidden=false;
+ $('#login-button').textContent=cohort===JANUARY?'SIGN IN TO CONTINUE ↗':'LET’S WRITE ↗';$('#forgot-password').hidden=false;
  $('#forgot-password').textContent='Forgot password?';
  $('#setup-help').textContent=setupHelp;
  model=null;$('#next-panel').hidden=true;$('#challenge-panel').hidden=true;$('#login-panel').hidden=false;$('#logout').hidden=true;$('#calendar').replaceChildren();
@@ -52,16 +53,54 @@ $('#reset-form').addEventListener('submit',async event=>{
 function dayLabel(value){const [year,month,day]=value.split('-');return new Date(Date.UTC(+year,+month-1,+day)).toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:'UTC'});}
 function renderNext(){
  const next=model.next;
- if(next.enrolled&&!next.foundingEnrolled){location.replace('/cohort'+nextQuery);return;}
- $('#november-link').hidden=!next.enrolled;
+ if(cohort===NOVEMBER && next.novemberEnrolled){location.replace('/cohort'+query);return;}
+ if(next.enrolled){location.replace('/cohort'+cohortQuery(JANUARY));return;}
  $('#login-panel').hidden=true;
  $('#challenge-panel').hidden=true;
  $('#next-panel').hidden=false;
  $('#logout').hidden=false;
+ $('#november-link').hidden=!next.novemberEnrolled;
  $('#founding-link').hidden=!next.foundingEnrolled;
- $('#renewal-link').hidden=next.enrolled||!(next.canJoin||next.requested);
- $('#next-status').textContent=next.enrolled?'You’re enrolled in the November cohort.':next.foundingEnrolled?'Manage your November enrollment from your cohort dashboard.':next.paid?'Raye confirmed your stake. Enrollment is pending.':'There’s no November enrollment linked to this account.';
+ $('#new-writer-link').hidden=next.requested||next.canJoin||!next.open;
+ $('#renewal-details').hidden=$('#join-next').hidden=$('#renewal-help').hidden=!next.canJoin;
+ $('#venmo-link').hidden=!next.requested||next.paid||!next.open;
+ message('#renewal-error','');
+ const title=$('#renewal-title');
+ const status=$('#next-status');
+ if(next.paid){
+  title.textContent='Stake received.';
+  status.textContent='Raye confirmed your January payment. You’ll get an email once you’re enrolled.';
+ }else if(!next.open){
+  title.textContent='Signups closed.';
+  status.textContent=next.requested?'Your request is on file. Check with Raye about your spot before sending money.':'January registration has closed.';
+ }else if(next.requested){
+  title.innerHTML='Request <em class="zine-highlight">saved.</em>';
+  status.textContent='Send $150 to @Raye-Schiller on Venmo for January. If you’ve already sent it, you’re all set. Raye will confirm your spot by email.';
+ }else if(next.canJoin){
+  $('#payout-status').hidden=!next.novemberEnrolled;
+  $('#payout-status').textContent=next.novemberPaidBack?'Raye has sent your November payout on Venmo. Your November balance is $0.':'Raye will return your full November balance on Venmo whether you extend or sit this one out.';
+  title.innerHTML='Another <em class="zine-highlight">30 days?</em>';
+  status.textContent=next.novemberEnrolled?
+    'That’s a wrap on November, '+model.person.name+'! Want to keep writing with us starting January 1?':
+    'Welcome back, '+model.person.name+'! Want to join us again starting January 1?';
+ }else{
+  title.textContent='January cohort';
+  status.textContent='To renew, sign in with your founding or November account. New here? Use the signup link below.';
+ }
 }
+$('#join-next').addEventListener('click',async()=>{
+ if(busy||!model?.next?.canJoin)return;
+ busy=true;
+ const button=$('#join-next');
+ button.disabled=true;button.textContent='SAVING…';
+ try{
+  model.next=await api({action:'join-next'});
+  renderNext();
+ }catch(error){
+  if(error.status===401)loginView();
+  message(error.status===401?'#login-status':'#renewal-error',error.message,true);
+ }finally{busy=false;button.disabled=false;button.textContent='REQUEST MY JANUARY SPOT ↗';}
+});
 function render(){
  if(model.next){renderNext();return;}
  if(model.enrolled&&model.paid){location.replace('/cohort');return;}
@@ -116,4 +155,4 @@ if(linkId&&access){
  $('#forgot-password').hidden=!reset;$('#forgot-password').textContent=reset?'Request a new reset link':'Forgot password?';
  $('#setup-help').textContent=reset?'This link expires after one hour and can be used once.':'This setup link expires after 72 hours and can be used once.';
 }else if(reset)showResetRequest();
-else{linkId=access=null;refresh();}
+else{linkId=access=null;loginView();refresh();}

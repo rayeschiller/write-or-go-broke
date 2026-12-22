@@ -66,6 +66,13 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/extend",
+      "destination": "/challenge?cohort=january-2027",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/admin",

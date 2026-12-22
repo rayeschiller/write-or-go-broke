@@ -56,3 +56,55 @@
   .dashboard-title { align-items: flex-start; flex-direction: column; }
   .dashboard-title h1 { font-size: clamp(40px, 13vw, 60px); }
 }
+
+/* Final payouts are separate from incoming challenge stakes. */
+#finance-note { margin-top: 10px; font-size: 13px; }
+#finance-status:not(:empty), #payout-error:not(:empty) { margin: 16px 0; font-size: 13px; }
+.payout-totals { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); margin: 24px 0; }
+.payout-totals > div { display: grid; gap: 6px; padding: 18px; min-width: 0; }
+.payout-totals > div:first-child { background: var(--lavender); border-right: 1px dashed var(--line); }
+.payout-totals span { font: 11px var(--mono); }
+.payout-totals strong { font: 500 clamp(20px, 3.4vw, 35px)/1.35 var(--mono); overflow-wrap: anywhere; }
+.payout-totals small, .payout-history { color: var(--muted); }
+#payout-overview .toolbar { margin-bottom: 18px; }
+#finance-records .finance-row { display: grid; grid-template-columns: minmax(0, 1fr) 140px 210px; align-items: center; overflow-wrap: anywhere; }
+#finance-records .finance-row p { font-size: 12px; margin: 4px 0 0; }
+.payout-amount { text-align: right; }
+.payout-amount strong { display: block; font: 500 20px/1.35 var(--mono); }
+.payout-history { margin-top: 8px; }
+.payout-history summary { text-decoration: underline; text-underline-offset: 3px; }
+.payout-contact { margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.payout-receipt { font-weight: 700; }
+#payout-dialog { width: min(440px, 92%); padding: 26px; color: var(--ink); border: 1px solid var(--ink); background: var(--sheet); box-shadow: 5px 6px 0 var(--pink); }
+#payout-dialog::backdrop { background: #14295580; }
+#payout-dialog h2 { font-size: 24px; letter-spacing: -.6px; }
+#payout-person { margin: 12px 0; font: 500 18px/1.6 var(--mono); overflow-wrap: anywhere; }
+#payout-form label { display: grid; gap: 7px; margin: 16px 0 0; }
+#payout-form input { width: 100%; }
+#payout-form .admin-note { margin: 16px 0; font-size: 12px; }
+.payout-actions { display: flex; justify-content: flex-end; gap: 12px; }
+.payout-actions .button { margin: 0; }
+@media (max-width: 760px) {
+  #finance-records .finance-row { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 14px; }
+  #finance-records .finance-row button { grid-column: 1 / -1; }
+  .payout-totals > div { padding: 12px 8px; }
+  .payout-amount strong { font-size: 16px; }
+  .payout-totals strong { font-size: clamp(15px, 4.5vw, 24px); }
+  #finance-panel { padding: 16px; }
+  #payout-overview .toolbar { display: block; }
+  #payout-overview .filters button { flex: auto; padding: 10px; }
+}
+#renewal-sync-error:empty { display: none; }
+.renewal-badge {
+  font: 500 11px/1.55 var(--mono);
+  width: fit-content;
+  margin: 8px 0 4px;
+  padding: 4px 7px;
+  color: var(--ink);
+  background: var(--lavender);
+  border-left: 2px solid var(--ink);
+}
+@media (max-width: 920px) {
+  #roster-panel .toolbar { flex-wrap: wrap; }
+  #roster-panel .filters { flex-shrink: 1; }
+}

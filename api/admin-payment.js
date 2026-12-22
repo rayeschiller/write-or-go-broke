@@ -1,6 +1,6 @@
 import {FundingConflict} from '../lib/funding.js';
 import {sendWelcomeForRequest} from '../lib/welcome.js';
-import {FOUNDING, NEXT} from '../lib/cohorts.js';
+import {FOUNDING, COHORTS, NOVEMBER, JANUARY} from '../lib/cohorts.js';
 import {authenticated,sameOrigin,json,body} from '../lib/admin-auth.js';
 import {getStore,PaymentConflict,SignupNotFound,PaymentRequired} from '../lib/store.js';
 export default async function handler(req,res){
@@ -9,10 +9,11 @@ export default async function handler(req,res){
   if(!sameOrigin(req))return json(res,403,{error:'Please update payments from this website.'});
   let data;try{data=body(req);}catch{return json(res,400,{error:'Invalid request.'});}
   const cohort=new URL(req.url||'/','https://'+req.headers.host).searchParams.get('cohort')??FOUNDING;
-  if(cohort!==FOUNDING&&cohort!==NEXT)return json(res,400,{error:'Invalid cohort.'});
+  if(!COHORTS.includes(cohort))return json(res,400,{error:'Invalid cohort.'});
   if(!/^[a-f0-9]{64}$/.test(data.id||'') || typeof data.paid!=='boolean' || !(data.expectedVersion===null || (typeof data.expectedVersion==='string' && data.expectedVersion.length<=200)))return json(res,400,{error:'Invalid payment update.'});
-  if(cohort===NEXT&&data.paid&&!['venmo','rollover'].includes(data.method))return json(res,400,{error:'Choose how the stake was funded.'});
-  if(cohort===NEXT&&data.paid&&data.method==='rollover'&&
+  if(cohort===JANUARY&&(data.paid&&data.method!=='venmo'||data.method==='rollover'||data.rolloverCents))return json(res,400,{error:'January requires a new $150 Venmo payment.'});
+  if(cohort===NOVEMBER&&data.paid&&!['venmo','rollover'].includes(data.method))return json(res,400,{error:'Choose how the stake was funded.'});
+  if(cohort===NOVEMBER&&data.paid&&data.method==='rollover'&&
     (!Number.isInteger(data.rolloverCents)||data.rolloverCents<1||data.rolloverCents>15000)){
     return json(res,400,{error:'Enter a rollover amount between $0.01 and $150.'});
   }
