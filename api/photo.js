@@ -7,6 +7,7 @@ import {FOUNDING,COHORTS,signupPath,paymentPath} from '../lib/cohorts.js';
 import {personInCohort} from '../lib/next-cohort.js';
 import {AccountError} from '../lib/participant-store.js';
 import {challengeState} from '../lib/challenge.js';
+import {checkinPath,isFreeDay} from '../lib/free-extension.js';
 import {sameOrigin,json} from '../lib/admin-auth.js';
 export default async function handler(req,res){
  try{
@@ -22,7 +23,7 @@ export default async function handler(req,res){
    const photo=meta.data;const owner=await read(signupPath(photo.owner,cohort));
    if(!owner||owner.data.createdAt!==photo.signupCreatedAt)return json(res,404,{error:'Photo not found.'});
    if(photo.owner!==person.id){
-    const writing=await read('writing/'+cohort+'/'+photo.owner+'/'+photo.date+'.json');const check=await read('checkins/'+cohort+'/'+photo.owner+'/'+photo.date+'.json');
+    const writing=await read('writing/'+cohort+'/'+photo.owner+'/'+photo.date+'.json');const check=await read(checkinPath(cohort,photo.owner,photo.date));
     if(!writing?.data.shared||writing.data.photoId!==id||!check||check.data.completed===false||check.data.signupCreatedAt!==photo.signupCreatedAt)return json(res,404,{error:'Photo not found.'});
    }
    const saved=await get(photo.url,{access:'private',useCache:false});if(saved?.statusCode!==200)return json(res,404,{error:'Photo not found.'});
@@ -36,9 +37,9 @@ export default async function handler(req,res){
   if(!req.headers['content-type']?.startsWith('application/json')||Number(req.headers['content-length']||0)>3600000)return json(res,413,{error:'Photo is too large.'});
   let data;try{data=typeof req.body==='string'?JSON.parse(req.body):req.body;}catch{return json(res,400,{error:'Invalid photo.'});}
   const state=challengeState(await settings(cohort)),date=data?.date||state.today;
-  if(typeof date!=='string'||!state.dates.includes(date)||date>state.today)return json(res,403,{error:'Choose an open challenge day.'});
-  if(data?.date){const check=await read('checkins/'+cohort+'/'+person.id+'/'+date+'.json');if(!check||check.data.completed===false||check.data.signupCreatedAt!==person.createdAt)return json(res,403,{error:'Check in before editing this day’s photo.'});}
-  else if(state.phase!=='active')return json(res,403,{error:'The challenge is not active.'});
+  if(typeof date!=='string'||(!state.dates.includes(date)&&!isFreeDay(cohort,date))||date>state.today)return json(res,403,{error:'Choose an open challenge day.'});
+  if(data?.date){const check=await read(checkinPath(cohort,person.id,date));if(!check||check.data.completed===false||check.data.signupCreatedAt!==person.createdAt)return json(res,403,{error:'Check in before editing this day’s photo.'});}
+  else if(state.phase!=='active'&&!isFreeDay(cohort,state.today))return json(res,403,{error:'The challenge is not active.'});
   const match=typeof data?.image==='string'&&data.image.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
   if(!match||match[2].length>3500000)return json(res,400,{error:'Use a JPG, PNG or WebP photo up to 2.5 MB.'});
   const bytes=Buffer.from(match[2],'base64');if(bytes.length>2500000||bytes.length<12)return json(res,413,{error:'Photo is too large or invalid.'});

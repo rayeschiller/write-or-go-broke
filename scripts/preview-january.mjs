@@ -39,10 +39,10 @@ createServer(async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
     if(req.headers.host!==host){res.writeHead(403);return res.end();}
     const {pathname}=new URL(req.url,'http://'+host);
-    if(pathname==='/preview/writer'||pathname==='/preview/founder'){
+    if(pathname==='/preview/writer'||pathname==='/preview/founder'||pathname==='/preview/free'){
       const person=pathname.endsWith('/founder')?founderOnly:writer;
       res.setHeader('Set-Cookie',participantCookie(issueParticipant(person.id,'demo')));
-      return redirect(res,'/extend');
+      return redirect(res,pathname==='/preview/free'?'/cohort?cohort=november-2026':'/extend');
     }
     if(pathname==='/preview/admin'||pathname==='/preview/renewals'){
       res.setHeader('Set-Cookie',sessionCookie(issueSession()));
@@ -59,6 +59,7 @@ createServer(async(req,res)=>{
         req.body=body;
       }
       res.status=code=>{res.statusCode=code;return res;};
+      res.send=bytes=>res.end(bytes);
       res.json=body=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(body));};
       const {default:handler}=await import('..'+pathname+'.js');
       return await handler(req,res);

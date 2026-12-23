@@ -18,7 +18,9 @@ mock.module('@vercel/blob', {namedExports:{
   BlobPreconditionFailedError, BlobNotFoundError,
   get:async path => {
     const record = db.get(path);
-    return record ? {statusCode:200, blob:{etag:record.etag}, stream:new Blob([JSON.stringify(record.data)]).stream()} : null;
+    if(!record)return null;
+    const bytes=Buffer.isBuffer(record.data)?record.data:JSON.stringify(record.data);
+    return {statusCode:200,blob:{etag:record.etag},stream:new Blob([bytes]).stream()};
   },
   head:async path => db.get(path),
   put:async (path, raw, opts) => {
@@ -26,6 +28,7 @@ mock.module('@vercel/blob', {namedExports:{
     if ((opts.ifMatch && record?.etag !== opts.ifMatch) || (opts.allowOverwrite === false && record)) {
       throw new BlobPreconditionFailedError();
     }
+    if(Buffer.isBuffer(raw))return {...save(path,raw),url:path};
     return save(path, JSON.parse(raw));
   },
   del:async () => { throw Error('No deletion expected'); },

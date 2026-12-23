@@ -29,6 +29,13 @@ API checks cover validation, duplicates, removal matching, rate limits and failu
 The new round runs January 1–30 with a midnight Pacific deadline. Registration
 opens when the November 22–December 21 round ends and closes when January begins.
 
+- From December 22 through December 31, November participants can use
+  [the free leaderboard](https://write.rayeschiller.com/cohort?cohort=november-2026)
+  with their existing login.
+  Each 10-minute check-in adds one day to their November writing total. Missing
+  a day costs nothing. **Nov results** keeps the original 30-day scores and
+  Venmo amounts. Free check-ins close at midnight Pacific on January 1 and
+  never create a January request.
 - Share [the renewal link](https://write.rayeschiller.com/extend) with founding
   and November writers, including founders who skipped November. Writers sign
   in with their existing email or phone and password. Only **Request my January
@@ -57,6 +64,7 @@ opens when the November 22–December 21 round ends and closes when January begi
 
 Run `node --experimental-test-module-mocks scripts/preview-january.mjs` on Node 24.
 Open [the November writer](http://127.0.0.1:4317/preview/writer),
+[the free leaderboard](http://127.0.0.1:4317/preview/free),
 [the founder who skipped November](http://127.0.0.1:4317/preview/founder),
 [January renewals](http://127.0.0.1:4317/preview/renewals) or
 [the payout tracker](http://127.0.0.1:4317/preview/admin). These use sample

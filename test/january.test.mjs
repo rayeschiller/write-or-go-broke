@@ -39,3 +39,7 @@ test('January requests, enrollment and November Venmo payouts are independent fo
 test('legacy founding logins can renew after skipping November or requesting it without enrolling',()=>{
   runFixture('./founder-renewals-runner.mjs');
 });
+
+test('free writing days use the November roster and leave payouts and January enrollment alone',()=>{
+  runFixture('./free-extension-runner.mjs');
+});

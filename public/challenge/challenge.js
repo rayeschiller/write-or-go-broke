@@ -53,13 +53,14 @@ $('#reset-form').addEventListener('submit',async event=>{
 function dayLabel(value){const [year,month,day]=value.split('-');return new Date(Date.UTC(+year,+month-1,+day)).toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:'UTC'});}
 function renderNext(){
  const next=model.next;
- if(cohort===NOVEMBER && next.novemberEnrolled){location.replace('/cohort'+query);return;}
+ if(cohort===NOVEMBER && next.novemberEnrolled){location.replace('/cohort'+query+(location.hash==='#results'?'#results':''));return;}
  if(next.enrolled){location.replace('/cohort'+cohortQuery(JANUARY));return;}
  $('#login-panel').hidden=true;
  $('#challenge-panel').hidden=true;
  $('#next-panel').hidden=false;
  $('#logout').hidden=false;
  $('#november-link').hidden=!next.novemberEnrolled;
+ $('#free-link').hidden=!next.novemberEnrolled||!next.open;
  $('#founding-link').hidden=!next.foundingEnrolled;
  $('#new-writer-link').hidden=next.requested||next.canJoin||!next.open;
  $('#renewal-details').hidden=$('#join-next').hidden=$('#renewal-help').hidden=!next.canJoin;

@@ -99,11 +99,12 @@ export default async function handler(req,res){
     }
     if(data.action==='preferences'){const person=await validateIdentity(participantIdentity(req));if(!person)return json(res,401,{error:'Please log in.'});return json(res,200,{preferences:await savePreferences(await personInCohort(person,cohort),data,cohort)});}
     if(data.action==='edit-writing'){const person=await validateIdentity(participantIdentity(req));if(!person)return json(res,401,{error:'Please log in.'});return json(res,200,{ok:true,writing:await editWriting(await personInCohort(person,cohort),data.date,data.content,cohort)});}
-    if(data.action==='checkin'){
+    if(data.action==='checkin'||data.action==='free-checkin'){
       const person=await validateIdentity(participantIdentity(req));
       if(!person)return json(res,401,{error:'Please log in to your challenge.'});
       if(data.wrote!==true)return json(res,400,{error:'Confirm that you wrote standup for at least 10 minutes today.'});
-      return json(res,200,{ok:true,checkin:await checkin(await personInCohort(person,cohort),undefined,data.content,cohort)});
+      const freeDay=data.action==='free-checkin' ? data.date ?? '' : null;
+      return json(res,200,{ok:true,checkin:await checkin(await personInCohort(person,cohort),undefined,data.content,cohort,freeDay)});
     }
     return json(res,400,{error:'Unknown action.'});
   }catch(error){

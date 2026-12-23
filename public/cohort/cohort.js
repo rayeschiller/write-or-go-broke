@@ -6,10 +6,70 @@ const query=cohortQuery(cohort);
 const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2}).format(c/100);
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function toast(text){$('#toast').textContent=text;setTimeout(()=>$('#toast').textContent='',5500);}
-async function api(action,data){const response=await fetch('/api/participant'+(query+(data?'':(query?'&':'?')+'action='+action)),{...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})}:{}),credentials:'same-origin',cache:'no-store'});let result;try{result=await response.json();}catch{throw Error('Could not connect. Please try again.');}if(response.status===401){location.replace('/challenge'+query);throw Error('Please log in.');}if(!response.ok)throw Error(result.error||'Request failed.');return result;}
-function view(name){for(const b of document.querySelectorAll('[data-view]')){const active=b.dataset.view===name;b.classList.toggle('active',active);if(b.getAttribute('role')==='tab')b.setAttribute('aria-selected',String(active));}$('#scoreboard-view').hidden=name!=='scoreboard';$('#writing-view').hidden=name!=='writing';}
+async function api(action,data){const response=await fetch('/api/participant'+(query+(data?'':(query?'&':'?')+'action='+action)),{...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})}:{}),credentials:'same-origin',cache:'no-store'});let result;try{result=await response.json();}catch{throw Error('Could not connect. Please try again.');}if(response.status===401){location.replace('/challenge'+query+(location.hash==='#results'?'#results':''));throw Error('Please log in.');}if(!response.ok)throw Error(result.error||'Request failed.');return result;}
+let currentView=null;
+function view(name){
+ currentView=name;
+ for(const b of document.querySelectorAll('[data-view]')){
+  const active=b.dataset.view===name;
+  b.classList.toggle('active',active);
+  if(b.getAttribute('role')==='tab')b.setAttribute('aria-selected',String(active));
+ }
+ for(const section of ['scoreboard','writing','free'])$('#'+section+'-view').hidden=name!==section;
+ $('.money-cards').hidden=Boolean(model?.extension)&&name!=='scoreboard';
+ if(model?.extension){
+  $('.closed-day').textContent=name==='scoreboard'?'November payouts are final':
+    model.extension.active?'Check in by midnight Pacific':'Free check-ins ended Dec 31';
+ }
+}
 function dayLabel(date){return new Date(date+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});}
 function avatar(person){const initials=person.name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();return el('span',initials,'avatar');}
+function todaySaved(){
+ return model.extension?.active ? model.extension.records.find(p=>p.id===model.me).todayCompleted :
+  model.records.find(p=>p.id===model.me).todayCompleted;
+}
+function renderExtension(){
+ const free=model.extension;
+ $('#free-tab').hidden=!free;
+ $('#free-label').hidden=!free?.active;
+ if(!free)return;
+ $('.sidebar [data-view]:first-child').dataset.view=free.active?'free':'scoreboard';
+ $('#scoreboard-tab').textContent='Nov results';
+ const people=new Map(model.records.map(p=>[p.id,p]));
+ const list=$('#free-list');
+ list.replaceChildren();
+ let rank=0;
+ free.records.forEach((progress,i)=>{
+  const writer=people.get(progress.id);
+  const own=progress.id===model.me;
+  if(!i||free.records[i-1].total!==progress.total)rank=i+1;
+  const item=el('li',undefined,own?'free-you':'');
+  const name=el('div',undefined,'free-person');
+  name.append(el('strong',writer.name+(own?' (you)':'')),el('small',writer.written+' challenge + '+progress.written+' free'));
+  const days=el('div',undefined,'rep-dots');
+  free.dates.forEach((date,index)=>{
+   const done=progress.days[index],editable=done&&own;
+   const dot=el(editable?'button':'span',done?'✓':date.slice(-2),done?'done':date<model.today?'missed':'pending');
+   dot.title=dayLabel(date)+(done?' · Wrote':date<model.today?' · No check-in':date===model.today?' · Today':' · Upcoming');
+   dot.setAttribute('aria-label',dot.title+(editable?' · Edit writing':''));
+   if(date===model.today)dot.setAttribute('aria-current','date');
+   if(editable){dot.type='button';dot.addEventListener('click',()=>openCheckin(date));}
+   days.append(dot);
+  });
+  item.append(el('span',String(rank).padStart(2,'0'),'rank'),name,days,el('strong',progress.total+' days','free-total'));
+  list.append(item);
+ });
+ if(free.active){
+  const saved=todaySaved();
+  $('#cohort-status').textContent='November cohort · Free check-ins through Dec 31 · Midnight Pacific';
+  $('#cohort-day').textContent='Free day '+free.day+' of '+free.dates.length;
+  $('#actual-day').textContent=String(free.day).padStart(2,'0');
+  $('#day-total').textContent='OF '+free.dates.length;
+  $('#checkin-heading').textContent=saved?'Today’s check-in is saved.':'Have you written today?';
+  $('#checkin-detail').textContent=saved?'Your writing day counts on the leaderboard.':'Write for 10 minutes. No stake or January signup needed.';
+  $('#checkin-open').textContent=saved?'Add or update writing':'I wrote today ↗';
+ }
+}
 function render(resetFeed=true){
  const me=model.records.find(p=>p.id===model.me);if(!me)throw Error('Your cohort enrollment could not be loaded.');
  $('#profile-name').textContent=me.name;$('#cohort-day').textContent=model.day?'Day '+model.day+' of 30':model.phase==='upcoming'?'Starts '+dayLabel(model.schedule.startDate):'30-day challenge complete';
@@ -23,10 +83,8 @@ function render(resetFeed=true){
  $('#return-column').textContent=ended?'FINAL RETURN':'PROJECTED RETURN';
  $('.money-rule').textContent=(ended?'Final':'Projected')+' return = $150 − losses + pool earnings.';
  $('.reminders').hidden=ended;
- $('.writing-tips').hidden=ended;
- $('#checkin-open').hidden=ended;
- $('#sidebar-checkin').hidden=ended;
- $('#share-open').hidden=ended;
+ $('.writing-tips').hidden=ended&&!model.extension?.active;
+ $('#day-total').textContent='OF 30';
  $('#cohort-status').textContent=model.schedule.startDate?cohortLabel+' · '+dayLabel(model.schedule.startDate)+' – '+dayLabel(model.endDate)+' · Midnight '+model.schedule.timezone:cohortLabel+' · Schedule pending';
  $('#protected').textContent=money(me.protectedCents);$('#earned').textContent='+'+money(me.earnedCents);$('#lost').textContent='−'+money(me.lostCents);$('#projected').textContent=money(balanceCents);$('#written-count').textContent=me.written+' days checked in';
  $('#checkin-heading').textContent=me.todayCompleted?'Today’s check-in is saved.':model.phase==='upcoming'?'Starts '+dayLabel(model.schedule.startDate):model.phase==='ended'?'The challenge is complete.':'Have you written today?';
@@ -38,7 +96,10 @@ function render(resetFeed=true){
  }
  $('#checkin-detail').textContent=detail;
  $('#checkin-open').textContent=me.todayCompleted?'Add or update writing':'I wrote today ↗';
- for(const id of ['#checkin-open','#sidebar-checkin','#share-open'])$(id).disabled=model.phase!=='active';
+ for(const id of ['#checkin-open','#sidebar-checkin','#share-open']){
+  $(id).hidden=ended&&!model.extension?.active;
+  $(id).disabled=model.phase!=='active'&&!model.extension?.active;
+ }
  $('.closed-day').textContent=model.phase==='active'?'◷ Today’s pool closes at midnight':model.phase==='ended'?'All 30 days are closed':model.schedule.startDate?'Day one is '+dayLabel(model.schedule.startDate):'Schedule pending';
  $('#days-range').textContent='DAYS 1–30';
  $('#scoreboard-body').replaceChildren();
@@ -56,7 +117,10 @@ function render(resetFeed=true){
  $('#balance-lines').replaceChildren();for(const [label,value] of lines){const line=el('div',undefined,'balance-line');line.append(el('span',label),el('strong',value));$('#balance-lines').append(line);}
  const selection=$('#author-filter').value;$('#author-filter').replaceChildren(new Option('Everyone','all'));for(const p of model.records)$('#author-filter').append(new Option(p.name+(p.id===model.me?' (you)':''),p.id));if([...$('#author-filter').options].some(o=>o.value===selection))$('#author-filter').value=selection;
  $('#post-count').textContent=model.posts.filter(p=>p.shared).length;$('#email-reminder').checked=model.preferences.email;$('#sms-reminder').checked=model.preferences.sms;$('#evening-only').checked=model.preferences.emailTiming==='evening';remindersActive=model.remindersActive;reminderState();
- const chosenDate=$('#date-filter').value;$('#date-filter').replaceChildren(new Option('All dates',''));for(const date of model.dates.filter(d=>d<=model.today).reverse()){const count=model.posts.filter(p=>p.date===date).length;$('#date-filter').append(new Option(dayLabel(date)+' · '+count+' '+(count===1?'post':'posts'),date));}if([...$('#date-filter').options].some(o=>o.value===chosenDate))$('#date-filter').value=chosenDate;
+ renderExtension();
+ view(currentView??(model.extension?.active&&location.hash!=='#results'?'free':'scoreboard'));
+ const writingDates=model.dates.concat(model.extension?.dates??[]);
+ const chosenDate=$('#date-filter').value;$('#date-filter').replaceChildren(new Option('All dates',''));for(const date of writingDates.filter(d=>d<=model.today).reverse()){const count=model.posts.filter(p=>p.date===date).length;$('#date-filter').append(new Option(dayLabel(date)+' · '+count+' '+(count===1?'post':'posts'),date));}if([...$('#date-filter').options].some(o=>o.value===chosenDate))$('#date-filter').value=chosenDate;
  if(model.unallocatedCents)toast(money(model.unallocatedCents)+' in missed-day pools has no writers and is awaiting an admin decision.');renderFeed(resetFeed);
 }
 function clearWritingFilters(){$('#search').value='';$('#author-filter').value='all';$('#date-filter').value='';renderFeed();$('#search').focus();}
@@ -84,7 +148,7 @@ function renderFeed(reset=true){
 }
 
 async function refresh(){const initial=!model;model=await api('community');render(initial);$('#app-error').textContent='';}
-function openCheckin(date){clearPhoto();const target=typeof date==='string'?date:model.today;const me=model.records.find(p=>p.id===model.me);editingDate=typeof date==='string'||me.todayCompleted?target:null;mode='text';$('#photo-field').hidden=true;$('#text-field').hidden=false;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode==='text'));const own=model.posts.find(p=>p.author===model.me&&p.date===target);existingPhotoId=own?.photo?new URL(own.photo,location.origin).searchParams.get('id'):null;$('#draft').value=own?.text||'';$('#share').checked=own?.shared||false;$('#wrote').checked=!!editingDate;$('#wrote').required=!editingDate;$('#wrote').closest('label').hidden=!!editingDate;$('#checkin-dialog h2').textContent=editingDate?'Edit writing · '+dayLabel(target):'Daily check-in';$('#checkin-form button[type=submit]').textContent=editingDate?'Save changes':'I wrote today ✓';if(existingPhotoId){$('#selected-photo').src=own.photo;$('#photo-name').textContent='Saved photo';$('#photo-preview').hidden=false;}$('#draft-error').textContent='';$('#checkin-dialog').showModal();$('#draft').focus({preventScroll:true});}
+function openCheckin(date){clearPhoto();const target=typeof date==='string'?date:model.today;editingDate=typeof date==='string'||todaySaved()?target:null;mode='text';$('#photo-field').hidden=true;$('#text-field').hidden=false;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode==='text'));const own=model.posts.find(p=>p.author===model.me&&p.date===target);existingPhotoId=own?.photo?new URL(own.photo,location.origin).searchParams.get('id'):null;$('#draft').value=own?.text||'';$('#share').checked=own?.shared||false;$('#wrote').checked=!!editingDate;$('#wrote').required=!editingDate;$('#wrote').closest('label').hidden=!!editingDate;$('#checkin-dialog h2').textContent=editingDate?'Edit writing · '+dayLabel(target):'Daily check-in';$('#checkin-form button[type=submit]').textContent=editingDate?'Save changes':'I wrote today ✓';if(existingPhotoId){$('#selected-photo').src=own.photo;$('#photo-name').textContent='Saved photo';$('#photo-preview').hidden=false;}$('#draft-error').textContent='';$('#checkin-dialog').showModal();$('#draft').focus({preventScroll:true});}
 function clearPhoto(){if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=null;photoFile=null;$('#photo').value='';$('#selected-photo').removeAttribute('src');$('#photo-preview').hidden=true;}
 async function imageData(file){
  const url=URL.createObjectURL(file);try{const image=new Image();image.src=url;await image.decode();const scale=Math.min(1,1800/Math.max(image.naturalWidth,image.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);const data=canvas.toDataURL('image/jpeg',.82);if(data.length>3400000)throw Error('This photo is too large. Try a smaller photo or screenshot.');return data;}catch(error){if(error.message.includes('too large'))throw error;throw Error('This browser could not read that photo. Try a JPG or screenshot.');}finally{URL.revokeObjectURL(url);}}
@@ -92,7 +156,23 @@ $('#checkin-form').addEventListener('submit',async event=>{
  event.preventDefault();if(busy)return;const text=$('#draft').value.trim();if($('#share').checked&&!text&&!existingPhotoId&&!(mode==='photo'&&photoFile)){$('#draft-error').textContent='Add writing or a photo, or turn off sharing.';return;}
  busy=true;const button=$('#checkin-form button[type=submit]');button.disabled=true;button.textContent='Saving…';
  try{let photoId=existingPhotoId;if(mode==='photo'&&photoFile){const image=await imageData(photoFile);const response=await fetch('/api/photo'+query,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image,...(editingDate?{date:editingDate}:{})})});const result=await response.json();if(!response.ok)throw Error(result.error||'Could not upload photo.');photoId=result.id;}
-  const wasEditing=!!editingDate;const result=await api(wasEditing?'edit-writing':'checkin',{...(wasEditing?{date:editingDate}:{wrote:$('#wrote').checked}),content:{text,photoId,shared:$('#share').checked}});clearPhoto();$('#checkin-dialog').close();$('#checkin-form').reset();await refresh();if(!wasEditing&&!result.checkin.alreadyCompleted)celebrate();else toast('Your writing is updated.');
+  const wasEditing=!!editingDate;
+  const free=Boolean(model.extension?.active);
+  const action=wasEditing?'edit-writing':free?'free-checkin':'checkin';
+  const submission=wasEditing?{date:editingDate}:{wrote:$('#wrote').checked,...(free?{date:model.today}:{})};
+  const content=free&&!wasEditing&&!text&&!photoId?undefined:{text,photoId,shared:$('#share').checked};
+  const result=await api(action,{...submission,content});
+  clearPhoto();$('#checkin-dialog').close();$('#checkin-form').reset();
+  await refresh();
+  if(wasEditing)toast('Your writing is updated.');
+  else{
+   if(free)view('free');
+   if(result.checkin.alreadyCompleted)toast('You already checked in today.');
+   else{
+    $('#celebration-note').textContent=free?'One more day on the leaderboard.':'Today’s $5 protected.';
+    celebrate();
+   }
+  }
  }catch(error){$('#draft-error').textContent=error.message;}finally{busy=false;button.disabled=false;button.textContent=editingDate?'Save changes':'I wrote today ✓';}
 });
 function celebrate(){$('#celebration-date').textContent=dayLabel(model.today)+' · Saved to your account';$('#celebration-dialog').showModal();const layer=$('#confetti');layer.replaceChildren();if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(let i=0;i<85;i++){const piece=el('span',undefined,'confetti-piece');piece.style.setProperty('--x',Math.random()*100+'vw');piece.style.setProperty('--drift',(Math.random()-.5)*200+'px');piece.style.setProperty('--turn',(Math.random()-.5)*1000+'deg');piece.style.setProperty('--delay',Math.random()*.7+'s');piece.style.background=['#25844f','#dfff00','#171815','#8ed4a9','#f2c75d'][i%5];layer.append(piece);piece.addEventListener('animationend',()=>piece.remove());}}
@@ -109,6 +189,7 @@ async function loadRenewalEntry(){
   const next=await api('next-status');
   $('#founding-round-link').hidden=cohort===FOUNDING||!next.foundingEnrolled;
   $('#november-round-link').hidden=cohort===NOVEMBER||!next.novemberEnrolled;
+  $('#free-round-link').hidden=cohort===NOVEMBER||!next.novemberEnrolled||!next.open;
   $('#renewal-row').hidden=cohort===JANUARY||!(next.canJoin||next.requested);
   const link=$('#renewal-open');
   link.href=next.enrolled?'/cohort'+cohortQuery(JANUARY):'/extend';
