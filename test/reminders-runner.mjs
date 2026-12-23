@@ -80,7 +80,7 @@ assert.equal(retried.sent,failed.failed);
 failFounding=true;
 const partial=await runReminders({now:morning,dryRun:true});assert.equal(partial.ok,false);assert.equal(partial.cohorts[1].ok,true);
 assert.equal(reminderWindow(NOVEMBER_SCHEDULE,new Date('2026-11-21T17:00:00Z')).due,false);
-assert.equal(reminderWindow(NOVEMBER_SCHEDULE,new Date('2026-12-22T17:00:00Z')).due,false);
+assert.equal(reminderWindow(NOVEMBER_SCHEDULE,new Date('2026-12-22T17:00:00Z'),NOVEMBER).due,true);
 assert.equal(reminderWindow(NOVEMBER_SCHEDULE,new Date('2026-11-24T18:00:00Z')).due,false);
 assert.equal(reminderWindow({startDate:'2026-10-19',timezone:'America/Los_Angeles'},new Date('2026-10-20T16:00:00Z')).slot,'morning');
 
@@ -91,6 +91,49 @@ const historical=await runReminders({now:new Date('2026-10-20T16:00:00Z')});
 assert.equal(historical.cohorts[0].sent,1);assert.equal(historical.cohorts[1].phase,'upcoming');
 assert.equal(messages.at(-1).payload.to[0],'founder@example.invalid');
 assert.match(messages.at(-1).payload.html,/href="https:\/\/write\.rayeschiller\.com\/challenge"/);
+
+// The paid round has ended. Only today's free check-ins suppress extension mail.
+// 'new' opted out while the November job was running. 'evening' skips mornings.
+const freeStart=messages.length, beforeDryRun=written.length;
+const freeMorning=new Date('2026-12-22T17:00:00Z'),freeEvening=new Date('2026-12-23T03:00:00Z');
+save('free-checkins/'+NOVEMBER+'/done/2026-12-22.json',{signupId:'done',signupCreatedAt:people[2].createdAt,date:'2026-12-22'});
+save('free-checkins/'+NOVEMBER+'/returning/2026-12-22.json',{signupId:'returning',signupCreatedAt:'older-signup',date:'2026-12-22'});
+save('payouts/'+NOVEMBER+'/returning.json',{signupCreatedAt:people[0].createdAt,sent:true});
+const preview=await runReminders({now:new Date('2026-12-22T21:00:00Z'),dryRun:true,previewSlot:'evening'});
+assert.equal(preview.cohorts[1].free,true);
+assert.equal(preview.cohorts[1].eligible,2);
+assert.equal(written.length,beforeDryRun);
+assert.equal(messages.length,freeStart);
+const freeJob=await runReminders({now:freeMorning});
+assert.equal(freeJob.cohorts[0].phase,'ended');
+assert.equal(freeJob.cohorts[1].eligible,1);
+assert.equal(freeJob.cohorts[1].sent,1);
+assert.equal(freeJob.cohorts[2].phase,'upcoming');
+assert.equal((await runReminders({now:freeMorning})).cohorts[1].alreadySent,1);
+save('free-checkins/'+NOVEMBER+'/returning/2026-12-22.json',{signupId:'returning',signupCreatedAt:people[0].createdAt,date:'2026-12-22'});
+assert.equal((await runReminders({now:freeEvening})).cohorts[1].sent,1);
+assert.equal((await runReminders({now:freeEvening})).cohorts[1].alreadySent,1);
+assert.deepEqual(messages.slice(freeStart).map(m=>m.payload.to[0]),['returning@example.invalid','evening@example.invalid']);
+for(const {payload,key} of messages.slice(freeStart)){
+ assert.ok(key.includes(NOVEMBER+'-2026-12-22'));
+ for(const body of [payload.text,payload.html]){
+  assert.ok(body.includes('https://write.rayeschiller.com/cohort?cohort='+NOVEMBER));
+  assert.ok(body.includes('free through December 31'));
+  assert.ok(!body.includes('$')&&!body.includes(JANUARY));
+ }
+}
+// Catch a last-second free check-in and opt-out during preparation on Dec 31.
+changeAfterPreparation=path=>{
+ if(path.endsWith('/returning.json'))save('free-checkins/'+NOVEMBER+'/returning/2026-12-31.json',{signupId:'returning',signupCreatedAt:people[0].createdAt,date:'2026-12-31'});
+ if(path.endsWith('/evening.json'))save('preferences/'+NOVEMBER+'/evening.json',{email:false});
+};
+const lastFree=await runReminders({now:new Date('2027-01-01T03:00:00Z')});
+assert.equal(lastFree.cohorts[1].eligible,3);
+assert.equal(lastFree.cohorts[1].sent,1);
+assert.equal(messages.at(-1).payload.to[0],'done@example.invalid');
+assert.equal(lastFree.cohorts[2].phase,'upcoming');
+changeAfterPreparation=null;
+save('preferences/'+NOVEMBER+'/evening.json',{email:true,emailTiming:'evening'});
 
 // January uses its own URLs and delivery records, and keeps November opt-outs.
 for(const p of people){
@@ -105,6 +148,7 @@ assert.deepEqual(messages.slice(start).map(m=>m.payload.to[0]),['returning@examp
 for(const {payload,key} of messages.slice(start)){
  assert.ok(payload.text.includes('/challenge?cohort='+JANUARY));
  assert.ok(payload.html.includes('/cohort?cohort='+JANUARY));
+ assert.ok(payload.text.includes('$5')&&payload.html.includes('$5'));
  assert.ok(key.includes(JANUARY));
 }
 const januaryEvening=await runReminders({now:new Date('2027-01-02T03:00:00Z')});

@@ -35,7 +35,9 @@ opens when the November 22–December 21 round ends and closes when January begi
   Each 10-minute check-in adds one day to their November writing total. Missing
   a day costs nothing. **Nov results** keeps the original 30-day scores and
   Venmo amounts. Free check-ins close at midnight Pacific on January 1 and
-  never create a January request.
+  never create a January request. During the extension, November writers who
+  haven’t checked in get reminders at 9 am and 7 pm Pacific. **Email reminders**
+  on the leaderboard keeps their existing opt-out or evening-only setting.
 - Share [the renewal link](https://write.rayeschiller.com/extend) with founding
   and November writers, including founders who skipped November. Writers sign
   in with their existing email or phone and password. Only **Request my January

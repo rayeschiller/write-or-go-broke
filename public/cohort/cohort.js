@@ -82,7 +82,7 @@ function render(resetFeed=true){
  $('#balance-label').textContent=ended?'REMAINING BALANCE':'PROJECTED RETURN';
  $('#return-column').textContent=ended?'FINAL RETURN':'PROJECTED RETURN';
  $('.money-rule').textContent=(ended?'Final':'Projected')+' return = $150 − losses + pool earnings.';
- $('.reminders').hidden=ended;
+ $('.reminders').hidden=ended&&!model.extension?.active;
  $('.writing-tips').hidden=ended&&!model.extension?.active;
  $('#day-total').textContent='OF 30';
  $('#cohort-status').textContent=model.schedule.startDate?cohortLabel+' · '+dayLabel(model.schedule.startDate)+' – '+dayLabel(model.endDate)+' · Midnight '+model.schedule.timezone:cohortLabel+' · Schedule pending';
