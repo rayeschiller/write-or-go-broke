@@ -153,3 +153,24 @@ for(const {payload,key} of messages.slice(start)){
 }
 const januaryEvening=await runReminders({now:new Date('2027-01-02T03:00:00Z')});
 assert.equal(januaryEvening.cohorts[2].sent,3);
+
+// A late check-in changes only the writer's Day 30 closing copy. A late
+// opt-out, lost enrollment, or admin pause prevents a scheduled send.
+changeAfterPreparation = path => {
+ if (path.endsWith('/returning.json')) save('checkins/'+JANUARY+'/returning/2027-01-30.json', {
+  date:'2027-01-30', signupId:'returning', signupCreatedAt:people[0].createdAt
+ });
+ if (path.endsWith('/done.json')) save('preferences/'+JANUARY+'/done.json',{email:false});
+ if (path.endsWith('/evening.json')) save(paymentPath('evening',JANUARY), {
+  signupCreatedAt:people[4].createdAt, paid:true, enrolled:false
+ });
+};
+const wrapUp = await runCohortReminders({cohort:JANUARY, now:new Date('2027-01-31T03:00:00Z')});
+assert.equal(wrapUp.sent,1);
+assert.equal(messages.at(-1).payload.subject,'YOU GUYS!! WE DID IT!!');
+assert.deepEqual(messages.at(-1).payload.to,['returning@example.invalid']);
+assert.doesNotMatch(messages.at(-1).payload.html,/last check-in/);
+changeAfterPreparation = () => save('cohort-emails/'+JANUARY+'/7.json',{enabled:false});
+const paused = await runCohortReminders({cohort:JANUARY, now:new Date('2027-01-07T17:00:00Z')});
+assert.equal(paused.eligible,1);
+assert.equal(paused.sent,0);

@@ -108,3 +108,56 @@
   #roster-panel .toolbar { flex-wrap: wrap; }
   #roster-panel .filters { flex-shrink: 1; }
 }
+
+/* The selected check-in uses the same message renderer as the scheduled send. */
+#email-panel { margin-top: 32px; }
+#email-warning, .email-counts { padding: 14px 18px; background: var(--lavender); border-left: 3px solid var(--ink); }
+#email-warning { margin: 0 0 24px; }
+.email-layout { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2.1fr); gap: clamp(20px, 4vw, 64px); align-items: start; }
+#email-panel h2 { font-size: 24px; letter-spacing: -.6px; line-height: 1.25; }
+#email-panel .mail-note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+#email-schedule { display: grid; gap: 10px; margin: 20px 0; }
+#email-schedule button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 15px;
+  background: var(--sheet);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  text-align: left;
+  font: 12px/1.5 var(--mono);
+  cursor: pointer;
+}
+#email-schedule button[aria-pressed=true] { border-color: var(--ink); box-shadow: 3px 3px 0 var(--pink); background: var(--lavender); }
+#email-schedule button:hover { border-color: var(--ink); }
+#email-schedule strong { text-align: right; font: bold 16px 'DM Sans', sans-serif; }
+#email-schedule small { font-size: 11px; color: var(--muted); }
+#email-schedule small:last-child { text-align: right; }
+.email-counts { font-size: 13px; }
+.email-counts p { margin: 5px 0; }
+.email-counts a { text-decoration: underline; text-underline-offset: 3px; }
+#email-form { min-width: 0; border: 1px solid var(--line); background: var(--sheet); padding: clamp(18px, 3vw, 34px); }
+.email-row, .email-actions { display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+#email-form .filters { margin: 0; }
+#email-form .email-check { display: flex; align-items: center; gap: 8px; margin: 0; font: 14px/1.5 'DM Sans',sans-serif; cursor: pointer; }
+#email-form input[type=checkbox] { margin: 0; width: 17px; height: 17px; flex-shrink: 0; }
+#email-from { overflow-wrap: anywhere; font: 12px/1.65 var(--mono); margin: 12px 0 18px; }
+#email-preview { padding: 22px clamp(14px, 2.6vw, 36px) 30px; margin: 18px 0; border: 1px solid var(--line); background-color: var(--paper); background-image: linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px); background-size: 22px 22px; }
+#preview-subject { font-size: 20px; line-height: 1.35; letter-spacing: -.25px; overflow-wrap: anywhere; max-width: 540px; margin: 0 auto 18px; }
+#email-editor { margin-bottom: 16px; }
+#email-body { display: block; width: 100%; resize: vertical; min-height: 210px; }
+.email-actions { margin-top: 20px; }
+#email-panel button:disabled { cursor: default; opacity: .55; }
+#email-feedback:empty { display: none; }
+#email-feedback { margin: 15px 0 0; }
+@media(max-width: 760px) {
+  .email-layout { grid-template-columns: minmax(0, 1fr); }
+  #email-schedule { gap: 6px; margin: 12px 0; }
+  #email-schedule button { padding: 8px 12px; }
+  #email-form { padding: 15px; }
+  #email-preview { margin-inline: -8px; }
+  #email-panel .email-actions button { justify-content: center; flex: 1 1 auto; padding: 12px; }
+}

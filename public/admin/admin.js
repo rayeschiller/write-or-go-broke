@@ -1,4 +1,5 @@
 import {FOUNDING, NOVEMBER, JANUARY, selectedCohort} from '../cohorts.js';
+import {emailPanel} from './cohort-emails.js';
 const $=selector=>document.querySelector(selector);
 const queryParams = new URLSearchParams(location.search);
 const current = selectedCohort(queryParams, JANUARY);
@@ -6,6 +7,7 @@ const november = current === NOVEMBER;
 const january = current === JANUARY;
 const showExtensions = current !== FOUNDING && queryParams.get('view') === 'extensions';
 const showPayouts = november && queryParams.get('view') === 'payouts';
+const showEmails = january && queryParams.get('view') === 'emails';
 const foundingExtensions = november && showExtensions;
 const renewalsView = january && showExtensions;
 const requestTime = new Intl.DateTimeFormat('en-US', {
@@ -15,7 +17,7 @@ const requestTime = new Intl.DateTimeFormat('en-US', {
 let renewalIndex = new Map();
 const financeCohort = foundingExtensions ? FOUNDING : current;
 const extensionsLink = november ? '#november-extensions-link' : '#extension-requests-link';
-const activeRoster = showPayouts ? '#november-payouts-link' : showExtensions ? extensionsLink :
+const activeRoster = showEmails ? '#cohort-emails-link' : showPayouts ? '#november-payouts-link' : showExtensions ? extensionsLink :
   january ? '#january-roster-link' : november ? '#november-roster-link' : '#founding-roster-link';
 $(activeRoster).setAttribute('aria-current', 'page');
 
@@ -46,6 +48,11 @@ if (current !== FOUNDING) {
   $('#payment-note').textContent = november ?
     'The November stake and the final payout are tracked separately. Record returned balances under November Venmo payouts.' :
     'January requires a fresh $150 on Venmo. Mark it received, then enroll the writer. November payouts are tracked separately.';
+}
+const emails = showEmails ? emailPanel(api, current) : null;
+if (showEmails) {
+  $('#roster-panel').hidden = $('#finance-panel').hidden = $('#payment-note').hidden = true;
+  $('#roster-title').textContent = 'Cohort emails';
 }
 if (showPayouts) {
   $('#roster-panel').hidden = true;
@@ -82,6 +89,7 @@ function welcomeNotice(result){
  return result?.message?' '+result.message:'';
 }
 function showLogin(){
+  emails?.reset();
   renewalIndex.clear();
   foundingBalances.clear();
   foundingFinance=null;
@@ -324,6 +332,15 @@ function render() {
 async function refresh(){
   if(loading)return;loading=true;$('#refresh').disabled=true;message('#dashboard-status','');
   try{
+    if (showEmails) {
+      if (!emails.canRefresh()) return;
+      const data = await api('/api/admin-cohort-emails');
+      emails.load(data);
+      $('#extension-requests-link').textContent = 'January renewals (' + data.counts.pendingRenewals + ' pending)';
+      $('#login').hidden = true;
+      $('#dashboard').hidden = $('#logout').hidden = false;
+      return;
+    }
     if(showPayouts){
       await loadFinances();
       return;
@@ -335,7 +352,7 @@ async function refresh(){
     $('#login').hidden=true;$('#dashboard').hidden=false;$('#logout').hidden=false;render();
     await Promise.all([loadSchedule(), financesTask, renewalTask]);render();
     $('#sync-time').textContent='Updated '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
-  }catch(error){message($('#dashboard').hidden?'#login-status':'#dashboard-status',error.message,true);}
+  }catch(error){message($('#dashboard').hidden?'#login-status':showEmails?'#email-feedback':'#dashboard-status',error.message,true);}
   finally{loading=false;$('#refresh').disabled=false;}
 }
 async function login(key){

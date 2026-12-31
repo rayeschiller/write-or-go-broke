@@ -7,12 +7,64 @@
 <nav class="roster-nav" aria-label="Cohort roster">
   <a class="secondary" id="january-roster-link" href="/admin?cohort=january-2027">January cohort</a>
   <a class="secondary" id="extension-requests-link" href="/admin?cohort=january-2027&amp;view=extensions">January renewals</a>
+  <a class="secondary" id="cohort-emails-link" href="/admin?cohort=january-2027&amp;view=emails">Cohort emails</a>
   <a class="secondary" id="november-payouts-link" href="/admin?cohort=november-2026&amp;view=payouts">November Venmo payouts</a>
   <a class="secondary" id="founding-roster-link" href="/admin?cohort=founding-cohort">Founding cohort</a>
   <a class="secondary" id="november-roster-link" href="/admin?cohort=november-2026">November cohort</a>
   <a class="secondary" id="november-extensions-link" href="/admin?cohort=november-2026&amp;view=extensions">November extensions</a>
 </nav>
 <p id="renewal-sync-error" role="status"></p>
+<section id="email-panel" hidden aria-label="January cohort emails">
+  <p id="email-warning" role="status" hidden></p>
+  <div class="email-layout">
+    <div>
+      <h2>January schedule</h2>
+      <p class="mail-note">All times Pacific. Enrolled writers with email on get these even if they’ve checked in. Each replaces one regular reminder.</p>
+      <div id="email-schedule" role="group" aria-label="Choose a check-in email"></div>
+      <div class="email-counts">
+        <strong id="email-audience"></strong>
+        <p id="email-timing"></p>
+        <a id="email-enroll" href="/admin?cohort=january-2027"></a>
+      </div>
+    </div>
+    <form id="email-form">
+      <div class="email-row">
+        <h2 id="email-heading"></h2>
+        <label class="email-check"><input type="checkbox" id="email-enabled"> Send automatically</label>
+      </div>
+      <p id="email-delivery" class="mail-note"></p>
+      <p id="email-from"></p>
+      <div class="email-row">
+        <div role="group" class="filters" aria-label="Message view">
+          <button type="button" id="show-preview" aria-pressed="true">Preview</button>
+          <button type="button" id="show-editor" aria-pressed="false">Edit</button>
+        </div>
+        <label id="email-completed-option" class="email-check" hidden><input type="checkbox" id="email-completed"> Preview as checked in</label>
+      </div>
+      <div id="email-editor" hidden>
+        <label for="email-subject">SUBJECT</label>
+        <input id="email-subject" required maxlength="150">
+        <label for="email-body">MESSAGE</label>
+        <textarea id="email-body" required maxlength="4000" rows="17" aria-describedby="email-hint"></textarea>
+        <p id="email-hint" class="mail-note"></p>
+      </div>
+      <div id="email-preview">
+        <h3 id="preview-subject"></h3>
+        <div id="preview-message"></div>
+      </div>
+      <label class="email-check" id="email-leaders-option" hidden>
+        <input type="checkbox" id="email-leaders"> Include the current top three writers by name
+      </label>
+      <p class="mail-note" id="email-sample" hidden>Previews and tests use sample names. The scheduled email uses the leaderboard at send time.</p>
+      <div class="email-actions">
+        <button type="button" id="email-test" class="secondary">Send me a test</button>
+        <button type="submit" id="email-save" class="button">Save changes</button>
+      </div>
+      <p class="mail-note" id="email-test-note"></p>
+      <p id="email-feedback" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
 <div id="roster-panel">
 <div class="stats"><article><span id="total-label">SIGNED UP</span><strong id="total">0</strong></article><article class="received"><span id="payment-total-label">VENMO RECEIVED</span><strong id="received">$0</strong><small id="paid-count">0 people paid</small></article><article><span>AWAITING PAYMENT</span><strong id="unpaid">0</strong><small>$150 per person</small></article><article><span>ENROLLED IN CHALLENGE</span><strong id="enrolled-count">0</strong><small id="enrolled-cohort">Founding cohort</small></article></div>
 <details class="challenge-settings"><summary>CHALLENGE SCHEDULE</summary><form id="schedule-form"><label for="start-date">SHARED START DATE</label><input id="start-date" type="date" value="2026-10-19" required><label for="timezone">DAILY MIDNIGHT DEADLINE</label><select id="timezone" required><option value="">Choose timezone</option><option value="America/New_York">Eastern / New York</option><option value="America/Los_Angeles">Pacific / Los Angeles</option><option value="America/Chicago">Central / Chicago</option><option value="America/Denver">Mountain / Denver</option><option value="UTC">UTC</option></select><button class="secondary" type="submit">Save challenge schedule</button></form><p id="schedule-status" role="status"></p><p class="admin-note">The schedule locks when the challenge starts. Daily check-ins close at midnight in this timezone.</p></details><div class="toolbar"><label class="search-label" for="search">SEARCH SIGNUPS<input type="search" id="search" placeholder="Name, email or phone…" autocomplete="off"></label><div class="filters" role="group" aria-label="Filter by Venmo payment"><button data-filter="all" aria-pressed="true">All</button><button data-filter="unpaid" aria-pressed="false">Unpaid</button><button data-filter="ready" aria-pressed="false" hidden>Ready to enroll</button><button data-filter="paid" aria-pressed="false">Paid</button><button data-filter="enrolled" aria-pressed="false">Enrolled</button></div></div>

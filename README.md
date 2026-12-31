@@ -62,10 +62,32 @@ opens when the November 22–December 21 round ends and closes when January begi
 - The homepage accepts new writers for January. Both signup paths use the
   January roster. Scheduled email reminders run during the active round.
 
+### January cohort emails
+
+Open [Cohort emails](https://write.rayeschiller.com/admin?cohort=january-2027&view=emails)
+to preview, edit or pause a message. Save changes for each day. The five
+messages start enabled and use `hello@rayeschiller.com` for sending and
+replies. Test messages use the current draft and go only to the owner's
+Gmail account. Tests never count toward scheduled sends.
+
+- Days 1, 7, 15 and 23 use the first eligible reminder slot, normally 9 am
+  Pacific or 7 pm for evening-only writers. Day 30 uses 7 pm for everyone.
+  The other slot still sends the usual reminder if the writer needs it.
+- Every email goes individually to a paid, enrolled writer with email on.
+  A check-in does not suppress a cohort message. On Day 30, writers who
+  have checked in see the thank-you without the linked reminder line.
+- Square brackets create the check-in or leaderboard link shown in Preview.
+  The optional top three on Days 15 and 30 use the live leaderboard at send
+  time. They are off by default. Payouts remain manual.
+- The existing reminder cron uses one delivery record per writer and slot.
+  The admin counts show provider acceptance, failed attempts and unconfirmed
+  sends. Pausing a message leaves regular reminders running.
+
 ### Local review
 
 Run `node --experimental-test-module-mocks scripts/preview-january.mjs` on Node 24.
-Open [the November writer](http://127.0.0.1:4317/preview/writer),
+Open [cohort emails](http://127.0.0.1:4317/preview/emails),
+[the November writer](http://127.0.0.1:4317/preview/writer),
 [the free leaderboard](http://127.0.0.1:4317/preview/free),
 [the founder who skipped November](http://127.0.0.1:4317/preview/founder),
 [January renewals](http://127.0.0.1:4317/preview/renewals) or

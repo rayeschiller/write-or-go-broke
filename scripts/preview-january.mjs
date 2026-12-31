@@ -44,13 +44,14 @@ createServer(async(req,res)=>{
       res.setHeader('Set-Cookie',participantCookie(issueParticipant(person.id,'demo')));
       return redirect(res,pathname==='/preview/free'?'/cohort?cohort=november-2026':'/extend');
     }
-    if(pathname==='/preview/admin'||pathname==='/preview/renewals'){
+    if(pathname==='/preview/admin'||pathname==='/preview/renewals'||pathname==='/preview/emails'){
       res.setHeader('Set-Cookie',sessionCookie(issueSession()));
+      if(pathname==='/preview/emails')return redirect(res,'/admin?cohort=january-2027&view=emails');
       return redirect(res,pathname.endsWith('/admin')?'/admin?cohort=november-2026&view=payouts':'/admin?cohort=january-2027&view=extensions');
     }
     const rule=config.redirects.find(r=>r.source===pathname);
     if(rule)return redirect(res,rule.destination);
-    if(/^\/api\/(participant|admin-session|admin-signups|admin-payment|admin-enrollment|admin-welcome|signup|photo)$/.test(pathname)){
+    if(/^\/api\/(participant|admin-session|admin-signups|admin-payment|admin-enrollment|admin-welcome|admin-cohort-emails|signup|photo)$/.test(pathname)){
       if(req.method!=='GET'){
         if(req.headers.origin!=='http://'+host){res.writeHead(403);return res.end();}
         req.headers.origin='https://'+host;
